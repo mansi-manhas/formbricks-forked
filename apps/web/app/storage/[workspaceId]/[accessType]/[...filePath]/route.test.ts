@@ -97,6 +97,17 @@ describe("storage route", () => {
     });
   });
 
+  // A bulk export holds surveys that only its requester may download, through the audited route.
+  test.each([[["bulk-exports", "bulk-1.zip"]], [["bulk-exports%2Fbulk-1.zip"]]])(
+    "GET answers 404 for a bulk export at %j",
+    async (filePath) => {
+      const response = await GET(request, params(filePath));
+
+      expect(response.status).toBe(404);
+      expect(mocks.getFileStreamForDownload).not.toHaveBeenCalled();
+    }
+  );
+
   test("DELETE joins nested segments without decoding them", async () => {
     await DELETE(request, params(["surveys", "survey-1", "elements", "el-1", "100%--fid--abc.png"]));
 

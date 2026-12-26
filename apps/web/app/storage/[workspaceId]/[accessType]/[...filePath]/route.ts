@@ -13,6 +13,7 @@ import { rateLimitConfigs } from "@/modules/core/rate-limit/rate-limit-configs";
 import { isAttachmentExportFilePath } from "@/modules/storage/attachment-export/storage-key";
 import { deleteFile, getFileStreamForDownload } from "@/modules/storage/service";
 import { getErrorResponseFromStorageError } from "@/modules/storage/utils";
+import { isBulkExportFilePath } from "@/modules/survey/bulk-actions/lib/storage-key";
 import { logFileDeletion } from "./lib/audit-logs";
 
 const safeDecode = (value: string): string => {
@@ -45,10 +46,14 @@ export const GET = async (
   const { accessType } = paramValidation.data;
   const idParam = params.workspaceId;
 
-  // Attachment export archives (ENG-6862) are fetched only through their audited, requester-scoped
-  // download route. Checked on one more decode too, so the refusal does not depend on how a proxy or
-  // backend reads an escaped `/`.
-  if (isAttachmentExportFilePath(fileName) || isAttachmentExportFilePath(safeDecode(fileName))) {
+  // Attachment export archives (ENG-6862) and bulk survey exports are fetched only through their audited,
+  // requester-scoped download routes. Checked on one more decode too, so the refusal does not depend on
+  // how a proxy or backend reads an escaped `/`.
+  if (
+    isAttachmentExportFilePath(fileName) ||
+    isAttachmentExportFilePath(safeDecode(fileName)) ||
+    isBulkExportFilePath(fileName)
+  ) {
     return responses.notFoundResponse("File", null);
   }
 

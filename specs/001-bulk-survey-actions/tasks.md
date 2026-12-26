@@ -152,16 +152,16 @@ description: "Task list for bulk survey actions"
 
 ### Tests for User Story 4
 
-- [ ] T052 [P] [US4] Write failing unit tests in the Bulk module's `lib/export-file-names.test.ts` (same names, unsafe names) and `lib/storage-key.test.ts` (path recognized, URL-encoded forms included)
-- [ ] T053 [P] [US4] Add a failing test to `apps/web/app/storage/[workspaceId]/[accessType]/[...filePath]/route.test.ts`: the export path answers 404
+- [x] T052 [P] [US4] Write failing unit tests in the Bulk module's `lib/export-file-names.test.ts` (same names, unsafe names) and `lib/storage-key.test.ts` (path recognized, URL-encoded forms included)
+- [x] T053 [P] [US4] Add a failing test to `apps/web/app/storage/[workspaceId]/[accessType]/[...filePath]/route.test.ts`: the export path answers 404
 - [ ] T054 [P] [US4] Write failing integration tests in the Bulk module's `lib/run-export.integration.test.ts`: same content as the single export, one failing survey leaves the others, no exportable survey fails the action, the size limit, and one `exported` audit record per survey
 - [ ] T055 [P] [US4] Write failing tests in the Bulk routes' `[bulkActionId]/download/route.test.ts`: another member, not ready, expired, missing file, and lost workspace access
 - [ ] T056 [P] [US4] Write failing tests in the Bulk module's `lib/notify-requester.test.ts`: no email when seen, one email when run twice, failure email, and no SMTP
 
 ### Implementation for User Story 4
 
-- [ ] T057 [US4] Move the file builder from `apps/web/app/api/internal/surveys/[surveyId]/export/lib/operations.ts` to `apps/web/modules/survey/export/lib/build-export-file.ts`, with the single export using it and its tests still passing
-- [ ] T058 [US4] Implement `lib/storage-key.ts` and `lib/export-file-names.ts` in the Bulk module, and refuse the path in `apps/web/app/storage/[workspaceId]/[accessType]/[...filePath]/route.ts` (depends on T052, T053)
+- [x] T057 [US4] Move the file builder from `apps/web/app/api/internal/surveys/[surveyId]/export/lib/operations.ts` to `apps/web/modules/survey/export/lib/build-export-file.ts`, with the single export using it and its tests still passing
+- [x] T058 [US4] Implement `lib/storage-key.ts` and `lib/export-file-names.ts` in the Bulk module, and refuse the path in `apps/web/app/storage/[workspaceId]/[accessType]/[...filePath]/route.ts` (depends on T052, T053)
 - [ ] T059 [US4] Implement `lib/run-export.ts` in the Bulk module: stream the zip to storage and finish the action. Follow data-model.md for `SurveyBulkAction.storageKey` and `SurveyBulkAction.expiresAt`. Queue the notify job and register the runner (depends on T054, T057, T058)
 - [ ] T060 [US4] Extend the Bulk routes' `route.ts` for exports: require `SurveyBulkAction.exportFormat` as data-model.md defines, and answer `bulk_action_unavailable` without storage. Cover both in `route.test.ts` (depends on T059)
 - [ ] T061 [US4] Implement the audited signed download in the Bulk routes' `[bulkActionId]/download/route.ts`, and add it to `apps/web/app/api/INTERNAL_ROUTES.md` (depends on T055, T058)
