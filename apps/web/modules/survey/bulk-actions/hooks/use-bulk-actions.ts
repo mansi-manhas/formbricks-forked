@@ -1,0 +1,83 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import {
+  listBulkActions,
+  startBulkAction,
+  updateBulkAction,
+} from "@/modules/survey/bulk-actions/lib/api-client";
+import { bulkActionKeys } from "@/modules/survey/bulk-actions/lib/query";
+import {
+  BULK_ACTION_ACTIVE_STATUSES,
+  type TSurveyBulkAction,
+  type TSurveyBulkActionIssue,
+} from "@/modules/survey/bulk-actions/lib/types";
+import { surveyKeys } from "@/modules/survey/list/lib/query";
+
+const POLL_INTERVAL_MS = 1000;
+const NO_ACTIONS: TSurveyBulkAction[] = [];
+
+const isActive = ({ status }: TSurveyBulkAction): boolean =>
+  BULK_ACTION_ACTIVE_STATUSES.some((active) => active === status);
+
+/**
+ * The user's bulk actions in a workspace: the running one, whoever's tab started it, and the results not
+ * dismissed yet. It polls only while one runs, and refreshes the Survey list when that one finishes.
+ */
+export const useBulkActions = ({
+  workspaceId,
+  onSettled,
+}: {
+  workspaceId: string;
+  onSettled: (startedIds: string[], issues: TSurveyBulkActionIssue[]) => void;
+}) => {
+  const queryClient = useQueryClient();
+  const queryKey = bulkActionKeys.list(workspaceId);
+  const { data: actions = NO_ACTIONS } = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => listBulkActions(workspaceId, signal),
+    refetchInterval: (query) => (query.state.data?.some(isActive) ? POLL_INTERVAL_MS : false),
+  });
+
+  // What this tab has seen running, with the surveys when it started the action itself.
+  const watched = useRef(new Map<string, string[]>());
+  useEffect(() => {
+    let hasFinished = false;
+    for (const action of actions) {
+      const startedIds = watched.current.get(action.id);
+      if (isActive(action)) {
+        if (!startedIds) watched.current.set(action.id, []);
+      } else if (startedIds) {
+        watched.current.delete(action.id);
+        onSettled(startedIds, action.issues);
+        hasFinished = true;
+      }
+    }
+    if (hasFinished) void queryClient.invalidateQueries({ queryKey: surveyKeys.lists() });
+  }, [actions, onSettled, queryClient]);
+
+  const start = useMutation({
+    mutationFn: startBulkAction,
+    onSuccess: async (action, { surveyIds }) => {
+      watched.current.set(action.id, surveyIds);
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<TSurveyBulkAction[]>(queryKey, (current = []) => [action, ...current]);
+    },
+    // Refused because one is running: another tab started it, so fetch it.
+    onError: () => queryClient.invalidateQueries({ queryKey }),
+  });
+
+  const dismiss = useMutation({
+    mutationFn: (bulkActionId: string) =>
+      updateBulkAction({ workspaceId, bulkActionId, update: "dismissed" }),
+    onSuccess: async (_result, bulkActionId) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<TSurveyBulkAction[]>(queryKey, (current = []) =>
+        current.filter(({ id }) => id !== bulkActionId)
+      );
+    },
+  });
+
+  return { actions, isRunning: actions.some(isActive), start, dismiss };
+};

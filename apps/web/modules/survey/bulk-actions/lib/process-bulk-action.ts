@@ -1,0 +1,189 @@
+import "server-only";
+import { prisma } from "@formbricks/database";
+import { type JobHandler, type TSurveyBulkActionJobData, putJobBackFirst } from "@formbricks/jobs";
+import { logger } from "@formbricks/logger";
+import type { TSurveyStatus } from "@formbricks/types/surveys/types";
+import { withAuthorizationSurface } from "@/lib/authorization/context";
+import { loggableError } from "@/lib/utils/loggable-error";
+import { mapWithConcurrency } from "@/lib/utils/map-with-concurrency";
+import { BULK_ACTION_HEARTBEAT_INTERVAL_MS, BULK_ACTION_ITEM_CONCURRENCY } from "./constants";
+import { getBulkActionSkipReason } from "./eligibility";
+import { failBulkAction } from "./fail-bulk-action";
+import {
+  BULK_ACTION_ITEM_RUNNERS,
+  type TBulkActionItemRunner,
+  type TBulkActionItemRunners,
+} from "./item-runners";
+import {
+  BULK_ACTION_ACTIVE_STATUSES,
+  type TSurveyBulkActionItemResult,
+  type TSurveyBulkActionKind,
+} from "./types";
+
+/**
+ * Works through one bulk action. Each survey is settled on its own, so a failure never undoes or stops the
+ * others, and a worker that takes over after a crash or a deploy goes on with the surveys that are left.
+ *
+ * Every write names the dispatch it belongs to, so a worker the reconcile job has replaced writes nothing.
+ */
+
+interface TBulkActionItem {
+  id: string;
+  surveyId: string;
+  /** Another worker had started on this survey, so the change may already be made. */
+  wasStarted: boolean;
+}
+
+const hasReachedTarget = (
+  action: TSurveyBulkActionKind,
+  survey: { status: TSurveyStatus; archivedAt: Date | null } | null
+): boolean => {
+  switch (action) {
+    case "delete":
+      return survey === null;
+    case "archive":
+      return Boolean(survey?.archivedAt);
+    case "pause":
+      return survey?.status === "paused" && !survey.archivedAt;
+    case "close":
+      return survey?.status === "completed" && !survey.archivedAt;
+    case "export":
+      return false;
+  }
+  throw new Error("Unhandled bulk action", { cause: action satisfies never });
+};
+
+const runItem = async (
+  item: TBulkActionItem,
+  action: { id: string; workspaceId: string; requestedById: string; action: TSurveyBulkActionKind },
+  runner: TBulkActionItemRunner
+): Promise<TSurveyBulkActionItemResult> => {
+  const survey = await prisma.survey.findFirst({
+    where: { id: item.surveyId, workspaceId: action.workspaceId },
+    select: { status: true, archivedAt: true, updatedAt: true },
+  });
+  if (item.wasStarted && hasReachedTarget(action.action, survey)) return { outcome: "succeeded" };
+  if (!survey) return { outcome: "failed", reason: "not_found" };
+
+  // Read-only surveys were settled when the action was stored. A right lost since is the runner's to find.
+  const skipReason = getBulkActionSkipReason(action.action, survey, true);
+  if (skipReason) return { outcome: "skipped", reason: skipReason };
+
+  return withAuthorizationSurface("api_v3", () =>
+    runner({
+      surveyId: item.surveyId,
+      survey,
+      bulkActionId: action.id,
+      workspaceId: action.workspaceId,
+      authentication: {
+        user: { id: action.requestedById },
+        expires: new Date(Date.now() + 60 * 60_000).toISOString(),
+      },
+    })
+  );
+};
+
+export const createBulkActionProcessor =
+  (runners: TBulkActionItemRunners): JobHandler<TSurveyBulkActionJobData> =>
+  async (data, context) => {
+    const { bulkActionId, workspaceId, dispatchCount } = data;
+    const logContext = { ...data, attempt: context.attempt, jobId: context.jobId };
+    const running = { id: bulkActionId, workspaceId, dispatchCount, status: "running" } as const;
+
+    const action = await prisma.surveyBulkAction.findFirst({
+      where: { id: bulkActionId, workspaceId },
+      select: { id: true, workspaceId: true, requestedById: true, action: true, startedAt: true },
+    });
+    if (!action) return;
+
+    // `running` can be claimed too: it is what a retry or a hand-over finds.
+    const now = new Date();
+    const claimed = await prisma.surveyBulkAction.updateMany({
+      where: { ...running, status: { in: [...BULK_ACTION_ACTIVE_STATUSES] } },
+      data: { status: "running", heartbeatAt: now, startedAt: action.startedAt ?? now },
+    });
+    if (claimed.count === 0) {
+      logger.info(logContext, "Bulk survey action was settled or dispatched again; skipping");
+      return;
+    }
+
+    const { requestedById } = action;
+    if (requestedById === null) return failBulkAction(data, "requester_gone");
+    const runner = runners[action.action];
+    if (!runner) return failBulkAction(data, "unsupported_action");
+
+    let isReplaced = false;
+    const heartbeat = setInterval(() => {
+      prisma.surveyBulkAction
+        .updateMany({ where: running, data: { heartbeatAt: new Date() } })
+        .then(({ count }) => {
+          isReplaced ||= count === 0;
+        })
+        .catch((error: unknown) => {
+          logger.warn({ ...logContext, err: loggableError(error) }, "Bulk survey action heartbeat failed");
+        });
+    }, BULK_ACTION_HEARTBEAT_INTERVAL_MS);
+
+    const writeItem = async (
+      id: string,
+      update: Parameters<typeof prisma.surveyBulkActionItem.updateMany>[0]["data"]
+    ): Promise<boolean> => {
+      const written = await prisma.surveyBulkActionItem.updateMany({
+        where: { id, outcome: { in: ["pending", "running"] }, bulkAction: running },
+        data: update,
+      });
+      if (written.count === 0) isReplaced = true;
+      return written.count > 0;
+    };
+
+    try {
+      const items = await prisma.surveyBulkActionItem.findMany({
+        where: { bulkActionId, outcome: { in: ["pending", "running"] } },
+        select: { id: true, surveyId: true, outcome: true },
+        orderBy: { position: "asc" },
+      });
+
+      let left = items.length;
+      await mapWithConcurrency(items, BULK_ACTION_ITEM_CONCURRENCY, async ({ id, surveyId, outcome }) => {
+        if (isReplaced || context.isStopping?.()) return;
+        if (!(await writeItem(id, { outcome: "running" }))) return;
+
+        let result: TSurveyBulkActionItemResult;
+        try {
+          result = await runItem(
+            { id, surveyId, wasStarted: outcome === "running" },
+            { ...action, requestedById },
+            runner
+          );
+        } catch (error) {
+          logger.error(
+            { ...logContext, surveyId, err: loggableError(error) },
+            "Bulk survey action item failed"
+          );
+          result = { outcome: "failed", reason: "unexpected" };
+        }
+
+        const settled = await writeItem(id, { ...result, finishedAt: new Date() });
+        if (settled) left--;
+      });
+
+      if (isReplaced) {
+        logger.info(logContext, "Bulk survey action was taken over by another worker; stopping");
+        return;
+      }
+      if (left > 0) return putJobBackFirst();
+
+      await prisma.surveyBulkAction.updateMany({
+        where: running,
+        data: { status: "completed", finishedAt: new Date() },
+      });
+    } catch (error) {
+      if (context.attempt < context.maxAttempts) throw error;
+      logger.error({ ...logContext, err: loggableError(error) }, "Bulk survey action failed");
+      await failBulkAction(data, "unexpected");
+    } finally {
+      clearInterval(heartbeat);
+    }
+  };
+
+export const processBulkActionJob = createBulkActionProcessor(BULK_ACTION_ITEM_RUNNERS);

@@ -11,6 +11,7 @@ import {
   JOBS_QUEUE_NAME,
   JOBS_QUEUE_NAMES,
   JOB_NAMES,
+  SURVEY_BULK_ACTION_NOTIFY_DELAY_MS,
   type TJobsQueueName,
   TWO_FACTOR_SESSION_REVOCATION_JOB_OPTIONS,
   WEBHOOK_DELIVERY_JOB_OPTIONS,
@@ -30,6 +31,8 @@ import {
   type TAttachmentExportJobData,
   type TFeedbackSourceImportJobData,
   type TResponsePipelineJobData,
+  type TSurveyBulkActionJobData,
+  type TSurveyBulkActionNotifyJobData,
   type TTestLogJobData,
   type TTwoFactorSessionRevocationJobData,
   TWO_FACTOR_SESSION_REVOCATION_MAX_SESSION_IDS,
@@ -338,6 +341,35 @@ export const enqueueAttachmentExportJob = async (
   }
 };
 
+const enqueueSurveyBulkActionWork = async (
+  jobName: typeof JOB_NAMES.surveyBulkAction | typeof JOB_NAMES.surveyBulkActionNotify,
+  data: TSurveyBulkActionNotifyJobData,
+  options: JobsOptions
+): Promise<Job> => {
+  try {
+    return await enqueueBackgroundJob(jobName, data, options);
+  } catch (error) {
+    logger.error(
+      { ...loggableError(error), jobName, bulkActionId: data.bulkActionId },
+      "Failed to enqueue BullMQ bulk survey action job"
+    );
+    throw error;
+  }
+};
+
+/** One job per dispatch: a repeated enqueue is a no-op, and a re-dispatch gets an id of its own. */
+export const enqueueSurveyBulkActionJob = (data: TSurveyBulkActionJobData): Promise<Job> =>
+  enqueueSurveyBulkActionWork(JOB_NAMES.surveyBulkAction, data, {
+    jobId: `${data.bulkActionId}-${data.dispatchCount.toString()}`,
+  });
+
+/** Runs once the page had time to report the result as seen. */
+export const enqueueSurveyBulkActionNotifyJob = (data: TSurveyBulkActionNotifyJobData): Promise<Job> =>
+  enqueueSurveyBulkActionWork(JOB_NAMES.surveyBulkActionNotify, data, {
+    delay: SURVEY_BULK_ACTION_NOTIFY_DELAY_MS,
+    jobId: `${data.bulkActionId}-notify`,
+  });
+
 /**
  * Enqueues the retry of a two-factor change's sign-out, once per change, under an id of its own (BullMQ rejects `:`
  * in custom ids). An id derived from the payload would let a change reuse the id of an earlier one whose job was
@@ -557,6 +589,8 @@ export const ONE_SHOT_JOB_NAMES = Object.freeze({
   attachmentExport: JOB_NAMES.attachmentExport,
   feedbackSourceImport: JOB_NAMES.feedbackSourceImport,
   responsePipeline: JOB_NAMES.responsePipeline,
+  surveyBulkAction: JOB_NAMES.surveyBulkAction,
+  surveyBulkActionNotify: JOB_NAMES.surveyBulkActionNotify,
   twoFactorSessionRevocation: JOB_NAMES.twoFactorSessionRevocation,
   webhookDelivery: JOB_NAMES.webhookDelivery,
   workflowRun: JOB_NAMES.workflowRun,

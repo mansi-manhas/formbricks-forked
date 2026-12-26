@@ -7,6 +7,7 @@ import {
   DEDICATED_JOBS_QUEUE_NAMES,
   JOBS_PREFIX,
   JOBS_QUEUE_NAME,
+  SURVEY_BULK_ACTIONS_QUEUE_NAME,
   type TDedicatedJobsQueueName,
   type TJobsQueueName,
   WORKFLOW_RUNS_QUEUE_NAME,
@@ -26,6 +27,9 @@ const DEFAULT_WORKER_COUNT = 1;
  */
 const DEDICATED_WORKER_CONCURRENCY = 1;
 
+/** Two, so one user's large bulk delete does not hold up everyone else's bulk action. */
+const SURVEY_BULK_ACTIONS_CONCURRENCY = 2;
+
 /**
  * Jobs one process works on at once on `workflow-runs` when the host passes no setting (ADR 0087). Runs
  * mostly wait on the network, so a slot costs little CPU; each one does hold database connections.
@@ -43,6 +47,7 @@ const getSingleWorkerQueueConcurrency = (
     ...Object.fromEntries(
       DEDICATED_JOBS_QUEUE_NAMES.map((queueName) => [queueName, DEDICATED_WORKER_CONCURRENCY])
     ),
+    [SURVEY_BULK_ACTIONS_QUEUE_NAME]: SURVEY_BULK_ACTIONS_CONCURRENCY,
     [WORKFLOW_RUNS_QUEUE_NAME]: workflowRunsConcurrency,
   }) as Record<TSingleWorkerQueueName, number>;
 

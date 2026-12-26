@@ -329,6 +329,11 @@ export const rateLimitConfigs = {
       allowedPerInterval: 120,
       namespace: "action:state-mutation",
     }, // 120 per minute per organization/workspace — shared guard for authenticated settings writes
+    surveyBulkAction: {
+      interval: 60,
+      allowedPerInterval: 20,
+      namespace: "action:survey-bulk-action",
+    }, // 20 starts per minute per user: each may change 100 surveys in the background
   },
 
   storage: {

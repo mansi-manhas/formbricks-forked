@@ -1,7 +1,7 @@
 import { logger } from "@formbricks/logger";
 import { buildAuditLogBaseObject } from "@/app/lib/api/with-api-logging";
 import { loggableError } from "@/lib/utils/loggable-error";
-import { queueAuditEvent } from "@/modules/ee/audit-logs/lib/handler";
+import { type TAuditEventInput, queueAuditEvent } from "@/modules/ee/audit-logs/lib/handler";
 import { TAuditAction, TAuditTarget } from "@/modules/ee/audit-logs/types/audit-log";
 import type { TV3AuditLog, TV3Authentication } from "./types";
 
@@ -50,17 +50,39 @@ export function skipV3AuditLog(auditLog: TV3AuditLog | undefined): void {
   if (auditLog) SKIPPED_AUDIT_LOGS.add(auditLog);
 }
 
+/** Marks the audit entry for the outcome of the operation: a success, or the request id as the event id. */
+export function recordV3AuditOutcome(
+  auditLog: TV3AuditLog | undefined,
+  response: Response,
+  requestId: string
+): void {
+  if (!auditLog) return;
+  if (response.ok) {
+    auditLog.status = "success";
+  } else {
+    auditLog.eventId = requestId;
+  }
+}
+
+/** Where an operation's audit entries go. */
+export type TV3AuditQueue = (event: TAuditEventInput) => Promise<void>;
+
+/**
+ * `queue` is for work outside a request, such as a job: the default waits for the response with Next's
+ * `after()`, which throws there, and the entry would be lost. Pass `queueAuditEventWithoutRequest`.
+ */
 export async function queueV3AuditLog(
   auditLog: TV3AuditLog | undefined,
   requestId: string,
-  log: ReturnType<typeof logger.withContext>
+  log: ReturnType<typeof logger.withContext>,
+  queue: TV3AuditQueue = queueAuditEvent
 ): Promise<void> {
   if (!auditLog || SKIPPED_AUDIT_LOGS.has(auditLog)) {
     return;
   }
 
   try {
-    await queueAuditEvent({
+    await queue({
       ...auditLog,
       ...(auditLog.status === "failure" ? { eventId: auditLog.eventId ?? requestId } : {}),
     });

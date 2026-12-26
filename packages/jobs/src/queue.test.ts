@@ -11,6 +11,7 @@ import {
   JOBS_QUEUE_NAME,
   JOBS_QUEUE_NAMES,
   JOB_NAMES,
+  SURVEY_BULK_ACTIONS_QUEUE_NAME,
   TAXONOMY_CONTEXT_QUEUE_NAME,
   WEBHOOK_DELIVERY_JOB_OPTIONS,
   WORKFLOW_RUNS_QUEUE_NAME,
@@ -21,6 +22,8 @@ import {
   enqueueAttachmentExportJob,
   enqueueFeedbackSourceImportJob,
   enqueueResponsePipelineJob,
+  enqueueSurveyBulkActionJob,
+  enqueueSurveyBulkActionNotifyJob,
   enqueueTestLogJob,
   enqueueTwoFactorSessionRevocationJob,
   enqueueWebhookDeliveryJob,
@@ -132,7 +135,7 @@ describe("@formbricks/jobs queue helpers", () => {
   // A delivery queued behind a long sweep makes every authorization check fail closed, and the sweeps
   // themselves would hold up every default-queue job, so this pins the routing of every job: those have
   // queues of their own, everything else shares the default one.
-  test("routes AuthZed delivery, the AuthZed audits, the data retention sweep, attachment exports and workflow runs to their own queues, and only them", () => {
+  test("routes AuthZed delivery, the AuthZed audits, the data retention sweep, attachment exports, bulk survey actions and workflow runs to their own queues, and only them", () => {
     const queueNameByJob = Object.fromEntries(
       Object.values(backgroundJobDefinitions).map((definition) => [definition.name, definition.queueName])
     );
@@ -143,6 +146,8 @@ describe("@formbricks/jobs queue helpers", () => {
       [JOB_NAMES.authzedSurveyAudit]: AUTHZED_RECONCILIATION_QUEUE_NAME,
       [JOB_NAMES.dataRetentionSweep]: DATA_RETENTION_QUEUE_NAME,
       [JOB_NAMES.attachmentExport]: ATTACHMENT_EXPORT_QUEUE_NAME,
+      [JOB_NAMES.surveyBulkAction]: SURVEY_BULK_ACTIONS_QUEUE_NAME,
+      [JOB_NAMES.surveyBulkActionNotify]: SURVEY_BULK_ACTIONS_QUEUE_NAME,
       [JOB_NAMES.workflowRun]: WORKFLOW_RUNS_QUEUE_NAME,
       [JOB_NAMES.workflowHttpRequestDelivery]: WORKFLOW_RUNS_QUEUE_NAME,
     };
@@ -238,6 +243,35 @@ describe("@formbricks/jobs queue helpers", () => {
       )
     ).rejects.toThrow(/attachmentExportId/);
     expect(mockQueueAdd).not.toHaveBeenCalled();
+  });
+
+  test("enqueues a bulk survey action on its own queue under an id per dispatch", async () => {
+    const data = {
+      bulkActionId: "cm8cmpnjj000108jfdr9blk01",
+      workspaceId: "cm8cmpnjj000108jfdr9wks01",
+      dispatchCount: 1,
+    };
+    mockQueueAdd.mockResolvedValue({ id: "cm8cmpnjj000108jfdr9blk01-1" });
+
+    await enqueueSurveyBulkActionJob(data);
+
+    expect(queueNamesOf(mockQueueAdd)).toEqual([SURVEY_BULK_ACTIONS_QUEUE_NAME]);
+    expect(mockQueueAdd).toHaveBeenCalledWith(JOB_NAMES.surveyBulkAction, data, {
+      jobId: "cm8cmpnjj000108jfdr9blk01-1",
+    });
+  });
+
+  test("delays a bulk export's notification by 30 seconds, once per action", async () => {
+    const data = { bulkActionId: "cm8cmpnjj000108jfdr9blk01", workspaceId: "cm8cmpnjj000108jfdr9wks01" };
+    mockQueueAdd.mockResolvedValue({ id: "cm8cmpnjj000108jfdr9blk01-notify" });
+
+    await enqueueSurveyBulkActionNotifyJob(data);
+
+    expect(queueNamesOf(mockQueueAdd)).toEqual([SURVEY_BULK_ACTIONS_QUEUE_NAME]);
+    expect(mockQueueAdd).toHaveBeenCalledWith(JOB_NAMES.surveyBulkActionNotify, data, {
+      delay: 30_000,
+      jobId: "cm8cmpnjj000108jfdr9blk01-notify",
+    });
   });
 
   test("enqueues a two-factor sign-out retry with bounded backoff and an id per user and change", async () => {

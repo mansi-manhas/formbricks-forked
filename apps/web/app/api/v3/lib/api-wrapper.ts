@@ -16,7 +16,7 @@ import {
 import { parseV3Input } from "./api-wrapper-input";
 import { type TV3Schemas, type TWithV3ApiWrapperParams } from "./api-wrapper-types";
 import { V3_REQUEST_ARRAY_BUDGET } from "./array-budget";
-import { buildV3AuditLog, queueV3AuditLog } from "./audit";
+import { buildV3AuditLog, queueV3AuditLog, recordV3AuditOutcome } from "./audit";
 import { mapV3ThrownError } from "./errors";
 import { type TV3AuditLog } from "./types";
 
@@ -77,19 +77,6 @@ const reportServerError = (
     // called on the success return path, where an escaping throw would be caught by the wrapper's own
     // `catch` and rewrite the handler's status. A 502 becoming a 500 because Sentry hiccuped is the
     // exact class of thing observability must not do.
-  }
-};
-
-/** Marks the audit entry for the outcome of the handler: a success, or the request id as the event id. */
-const recordAuditOutcome = (auditLog: TV3AuditLog | undefined, response: Response, requestId: string) => {
-  if (!auditLog) {
-    return;
-  }
-
-  if (response.ok) {
-    auditLog.status = "success";
-  } else {
-    auditLog.eventId = requestId;
   }
 };
 
@@ -275,7 +262,7 @@ export const withV3ApiWrapper = <S extends TV3Schemas | undefined, TProps = unkn
         ? await withAuthorizationSurface("api_v3", execute)
         : await execute();
 
-      recordAuditOutcome(auditLog, response, requestId);
+      recordV3AuditOutcome(auditLog, response, requestId);
 
       await queueV3AuditLog(auditLog, requestId, log);
       reportServerError(recordedRequest, response);

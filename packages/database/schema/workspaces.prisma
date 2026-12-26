@@ -55,6 +55,7 @@ model Workspace {
   creatives                   Creative[]
   distributions               Distribution[]
   attachmentExports           AttachmentExport[]
+  surveyBulkActions           SurveyBulkAction[]
   contactDirectory            ContactDirectory?            @relation(fields: [contactDirectoryId], references: [id], onDelete: SetNull)
   contactDirectoryId          String?
   /// The Workspace default kit (GLOSSARY): new surveys start with it. Required. An insert that leaves it out

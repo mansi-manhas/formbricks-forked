@@ -141,6 +141,12 @@ export const recurringJobDescriptors = {
     name: JOB_NAMES.surveyArchivePurge,
     scheduleId: "daily-survey-archive-purge",
   }),
+  // Resumes or fails interrupted bulk survey actions, and deletes expired export files and old rows.
+  surveyBulkActionReconcile: defineRecurringJob({
+    label: "bulk survey action reconcile",
+    name: JOB_NAMES.surveyBulkActionReconcile,
+    scheduleId: "survey-bulk-action-reconcile",
+  }),
   surveyScheduling: defineRecurringJob({
     label: "survey scheduling",
     name: JOB_NAMES.surveyScheduling,

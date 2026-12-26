@@ -101,6 +101,23 @@ export const ZAttachmentExportReconcileJobData = ZGlobalScopeJobData;
 
 export type TAttachmentExportReconcileJobData = TGlobalScopeJobData;
 
+/** Runs one bulk survey action. A re-dispatch raises the count, so a superseded job can tell and skip. */
+export const ZSurveyBulkActionJobData = z.object({
+  bulkActionId: z.cuid2(),
+  workspaceId: z.cuid2(),
+  dispatchCount: z.number().int().nonnegative(),
+});
+
+export type TSurveyBulkActionJobData = z.infer<typeof ZSurveyBulkActionJobData>;
+
+/** Emails the requester of a finished bulk export, unless a page has already shown them the result. */
+export const ZSurveyBulkActionNotifyJobData = z.object({
+  bulkActionId: z.cuid2(),
+  workspaceId: z.cuid2(),
+});
+
+export type TSurveyBulkActionNotifyJobData = z.infer<typeof ZSurveyBulkActionNotifyJobData>;
+
 export const TWO_FACTOR_SESSION_REVOCATION_MAX_SESSION_IDS = 10_000;
 
 /**

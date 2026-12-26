@@ -20,6 +20,7 @@ import {
   JOBS_PREFIX,
   JOBS_QUEUE_NAME,
   JOB_NAMES,
+  SURVEY_BULK_ACTIONS_QUEUE_NAME,
 } from "./constants";
 import { startJobsRuntime } from "./runtime";
 
@@ -182,6 +183,22 @@ describe("@formbricks/jobs runtime", () => {
       );
     }
   );
+
+  test("runs two bulk survey actions at once, whatever the default queue is tuned to", async () => {
+    const runtime = await startJobsRuntime({
+      redisUrl: "redis://localhost:6379",
+      concurrency: 8,
+      workerCount: 3,
+    });
+
+    const calls = mockWorkerConstructor.mock.calls.filter(
+      ([queueName]) => queueName === SURVEY_BULK_ACTIONS_QUEUE_NAME
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[2]).toEqual(expect.objectContaining({ concurrency: 2 }));
+
+    await runtime.close();
+  });
 
   test("routes dedicated-queue jobs through the same processor bridge and logs them by queue", async () => {
     const overrideHandler = vi.fn().mockResolvedValue(undefined);

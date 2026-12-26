@@ -1,8 +1,17 @@
-import { ATTACHMENT_EXPORT_QUEUE_NAME, JOB_NAMES, WORKFLOW_RUNS_QUEUE_NAME } from "@/src/constants";
+import {
+  ATTACHMENT_EXPORT_QUEUE_NAME,
+  JOB_NAMES,
+  SURVEY_BULK_ACTIONS_QUEUE_NAME,
+  WORKFLOW_RUNS_QUEUE_NAME,
+} from "@/src/constants";
 import { type AnyBackgroundJobDefinition, toAnyBackgroundJobDefinition } from "@/src/contracts";
 import { processAttachmentExportJob } from "@/src/processors/attachment-export";
 import { processFeedbackSourceImportJob } from "@/src/processors/feedback-source-import";
 import { processResponsePipelineJob } from "@/src/processors/response-pipeline";
+import {
+  processSurveyBulkActionJob,
+  processSurveyBulkActionNotifyJob,
+} from "@/src/processors/survey-bulk-action";
 import { processTestLogJob } from "@/src/processors/test-log";
 import { processTwoFactorSessionRevocationJob } from "@/src/processors/two-factor-session-revocation";
 import { processWebhookDeliveryJob } from "@/src/processors/webhook-delivery";
@@ -13,6 +22,8 @@ import {
   ZAttachmentExportJobData,
   ZFeedbackSourceImportJobData,
   ZResponsePipelineJobData,
+  ZSurveyBulkActionJobData,
+  ZSurveyBulkActionNotifyJobData,
   ZTestLogJobData,
   ZTwoFactorSessionRevocationJobData,
   ZWebhookDeliveryJobData,
@@ -42,6 +53,18 @@ export const backgroundJobDefinitions: Record<string, AnyBackgroundJobDefinition
     handle: processResponsePipelineJob,
     name: JOB_NAMES.responsePipeline,
     schema: ZResponsePipelineJobData,
+  }),
+  [JOB_NAMES.surveyBulkAction]: toAnyBackgroundJobDefinition({
+    handle: processSurveyBulkActionJob,
+    name: JOB_NAMES.surveyBulkAction,
+    queueName: SURVEY_BULK_ACTIONS_QUEUE_NAME,
+    schema: ZSurveyBulkActionJobData,
+  }),
+  [JOB_NAMES.surveyBulkActionNotify]: toAnyBackgroundJobDefinition({
+    handle: processSurveyBulkActionNotifyJob,
+    name: JOB_NAMES.surveyBulkActionNotify,
+    queueName: SURVEY_BULK_ACTIONS_QUEUE_NAME,
+    schema: ZSurveyBulkActionNotifyJobData,
   }),
   [JOB_NAMES.testLog]: toAnyBackgroundJobDefinition({
     handle: processTestLogJob,

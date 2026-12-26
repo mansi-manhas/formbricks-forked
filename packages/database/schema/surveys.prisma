@@ -318,3 +318,91 @@ enum SurveyOverlay {
   light
   dark
 }
+
+enum SurveyBulkActionKind {
+  pause
+  close
+  archive
+  delete
+  export
+}
+
+enum SurveyBulkActionStatus {
+  queued
+  running
+  completed
+  failed
+}
+
+enum SurveyBulkActionOutcome {
+  pending
+  running
+  succeeded
+  skipped
+  failed
+}
+
+/// One confirmed action on several surveys of the Survey list, carried out by a background job so it goes on
+/// after the user leaves the page. Only the requester reads it.
+///
+/// A partial unique index in the migration allows one queued or running action per requester and workspace.
+/// Prisma cannot declare it.
+model SurveyBulkAction {
+  id            String                 @id @default(cuid(2))
+  createdAt     DateTime               @default(now()) @map(name: "created_at")
+  updatedAt     DateTime               @updatedAt @map(name: "updated_at")
+  workspace     Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId   String
+  requestedBy   User?                  @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+  requestedById String?
+  action        SurveyBulkActionKind
+  /// `json` or `xlsx`, for an export only.
+  exportFormat  String?
+  status        SurveyBulkActionStatus @default(queued)
+  /// The number of items, 1 to 100.
+  totalCount    Int
+  /// Bumped on every re-dispatch and part of the job id. Only the latest dispatch may write.
+  dispatchCount Int                    @default(0)
+  /// Refreshed while a worker runs, so a lost worker is told from a slow one.
+  heartbeatAt   DateTime?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  /// A short code, never a message.
+  errorCode     String?
+  /// Exports only: recorded before the upload, cleared once the file is deleted.
+  storageKey    String?
+  /// Exports only: when the file is deleted.
+  expiresAt     DateTime?
+  /// When a page showed the requester the finished result.
+  seenAt        DateTime?
+  /// Exports only: claimed before the email is sent, so at most one is.
+  notifiedAt    DateTime?
+  dismissedAt   DateTime?
+  items         SurveyBulkActionItem[]
+
+  @@index([workspaceId, requestedById, createdAt])
+  @@index([requestedById])
+  @@index([status, heartbeatAt])
+  @@index([expiresAt])
+  @@index([dismissedAt])
+}
+
+/// One selected survey of a bulk action. `surveyId` has no foreign key on purpose: the result still has to
+/// name a survey that the action deleted.
+model SurveyBulkActionItem {
+  id           String                  @id @default(cuid(2))
+  bulkAction   SurveyBulkAction        @relation(fields: [bulkActionId], references: [id], onDelete: Cascade)
+  bulkActionId String
+  surveyId     String
+  /// The name when the action started. Null when the requester could not see the survey.
+  surveyName   String?
+  position     Int
+  outcome      SurveyBulkActionOutcome @default(pending)
+  /// A short code, set for `skipped` and `failed`.
+  reason       String?
+  /// The creatives that refused a delete: their first names and how many there are.
+  blockers     Json?
+  finishedAt   DateTime?
+
+  @@unique([bulkActionId, surveyId])
+}

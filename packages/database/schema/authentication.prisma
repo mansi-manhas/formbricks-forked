@@ -210,6 +210,7 @@ model User {
   exemptionsRevoked         RetentionExemption[]     @relation("retentionExemptionRevokedBy")
   retentionNotices          RetentionNotice[]
   attachmentExports         AttachmentExport[]
+  surveyBulkActions         SurveyBulkAction[]
   lastLoginAt               DateTime?
   isActive                  Boolean                  @default(true)
   /// When an admin last reactivated this user. Restarts the members retention clock (ENG-3713)

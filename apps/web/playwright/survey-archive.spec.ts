@@ -80,4 +80,48 @@ test.describe("Survey archive @slow", () => {
     });
     await expect(page.getByText(surveyName, { exact: true })).toBeHidden();
   });
+
+  test("pauses selected surveys together, and keeps the result until it is dismissed", async ({
+    page,
+    users,
+  }) => {
+    const user = await users.create({ workspaceName: "Bulk Workspace", skipSurveySeed: true });
+    const { workspaceId } = user;
+    if (!workspaceId) throw new Error("Workspace not seeded for the test user");
+    const survey = { workspaceId, userId: user.id };
+    await seedPublishedSurvey({ ...survey, name: "Active one" });
+    await seedPublishedSurvey({ ...survey, name: "Active two" });
+    await seedPublishedSurvey({ ...survey, name: "Paused already", status: "paused" });
+
+    await user.login();
+    await page.goto(`/workspaces/${workspaceId}/surveys`);
+    await expect(page.getByText("Active one", { exact: true })).toBeVisible();
+
+    // Checking a survey selects it and leaves the list open.
+    const bar = page.getByTestId("survey-bulk-action-bar");
+    await clickUntilVisible(page.getByRole("checkbox", { name: "Select Active one", exact: true }), bar);
+    await expect(bar).toContainText("1 survey selected");
+    await expect(page).toHaveURL(/\/surveys(\?.*)?$/);
+
+    await page.getByRole("checkbox", { name: "Select all loaded surveys", exact: true }).click();
+    await expect(bar).toContainText("3 surveys selected");
+    await bar.getByRole("button", { name: "Pause", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("1 survey will be skipped");
+    await dialog.getByRole("button", { name: "Pause 2 surveys", exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    // Leaving the page does not stop the action or lose its result.
+    await page.reload();
+    const result = page.getByTestId("survey-bulk-action-result");
+    await expect(result).toContainText("2 surveys paused · 1 skipped", { timeout: 30_000 });
+    await expect(tableRow(page, "survey-list-table", "Active one")).toContainText("Paused");
+    await expect(tableRow(page, "survey-list-table", "Active two")).toContainText("Paused");
+
+    await result.getByRole("button", { name: "Dismiss", exact: true }).click();
+    await expect(result).toBeHidden();
+    await page.reload();
+    await expect(page.getByText("Active one", { exact: true })).toBeVisible();
+    await expect(result).toBeHidden();
+  });
 });
