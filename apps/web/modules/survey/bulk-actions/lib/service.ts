@@ -213,6 +213,13 @@ export const getBulkAction = async ({
   return row ? (await toBulkActions([row]))[0] : null;
 };
 
+/** The stored export behind a download, for the user who started it. */
+export const getBulkExport = ({ id, workspaceId, requestedById }: TBulkActionScope & { id: string }) =>
+  prisma.surveyBulkAction.findFirst({
+    where: { id, workspaceId, requestedById, action: "export" },
+    select: { id: true, status: true, storageKey: true, createdAt: true, expiresAt: true },
+  });
+
 /** The running action and the results not dismissed yet, newest first. */
 export const listBulkActions = async ({
   workspaceId,

@@ -185,6 +185,7 @@ carry no stability promise and no spec entry; this list is their inventory. CI f
 | `/api/internal/workspaces/{workspaceId}/segment-filter-surveys` | GET | session | dashboard | `/api/internal` | `app/api/internal/workspaces/[workspaceId]/segment-filter-surveys/route.ts` |
 | `/api/internal/workspaces/{workspaceId}/survey-bulk-actions` | GET, POST | session | dashboard | `/api/internal` | `app/api/internal/workspaces/[workspaceId]/survey-bulk-actions/route.ts` |
 | `/api/internal/workspaces/{workspaceId}/survey-bulk-actions/{bulkActionId}` | PATCH | session | dashboard | `/api/internal` | `app/api/internal/workspaces/[workspaceId]/survey-bulk-actions/[bulkActionId]/route.ts` |
+| `/api/internal/workspaces/{workspaceId}/survey-bulk-actions/{bulkActionId}/download` | GET | session | dashboard | `/api/internal` | `app/api/internal/workspaces/[workspaceId]/survey-bulk-actions/[bulkActionId]/download/route.ts` |
 | `/api/internal/workspaces/{workspaceId}/survey-bulk-actions/previews` | POST | session | dashboard | `/api/internal` | `app/api/internal/workspaces/[workspaceId]/survey-bulk-actions/previews/route.ts` |
 | `/api/organizations/{organizationId}/usage` | GET | session | dashboard | `(internal)` group | `app/api/(internal)/organizations/[organizationId]/usage/route.ts` |
 | `/api/surveys/{surveyId}/attachment-exports` | POST | session | dashboard | `(internal)` group | `app/api/(internal)/surveys/[surveyId]/attachment-exports/route.ts` |

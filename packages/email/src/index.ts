@@ -15,6 +15,8 @@ export {
   type TAttachmentExportFailureReason,
 } from "../emails/survey/attachment-export-failed-email";
 export { AttachmentExportReadyEmail } from "../emails/survey/attachment-export-ready-email";
+export { SurveyBulkExportFailedEmail } from "../emails/survey/survey-bulk-export-failed-email";
+export { SurveyBulkExportReadyEmail } from "../emails/survey/survey-bulk-export-ready-email";
 export {
   SurveyRetentionNoticeEmail,
   type TRetentionNoticeArchivedSurvey,
@@ -48,6 +50,8 @@ export {
   renderMemberRetentionNoticeEmail,
   renderAttachmentExportReadyEmail,
   renderAttachmentExportFailedEmail,
+  renderSurveyBulkExportReadyEmail,
+  renderSurveyBulkExportFailedEmail,
   renderInviteEmail,
   renderInviteAcceptedEmail,
   renderLinkSurveyEmail,

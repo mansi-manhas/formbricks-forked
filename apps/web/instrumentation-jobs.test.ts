@@ -109,6 +109,7 @@ describe("instrumentation-jobs", () => {
         "survey-scheduling.reconcile": expect.any(Function),
         "survey-archive-purge.process": expect.any(Function),
         "survey-bulk-action.process": expect.any(Function),
+        "survey-bulk-action.notify": expect.any(Function),
         "survey-bulk-action.reconcile": expect.any(Function),
         "two-factor-session-revocation.process": expect.any(Function),
         "webhook-delivery.process": expect.any(Function),

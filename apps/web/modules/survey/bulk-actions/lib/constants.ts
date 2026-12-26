@@ -16,7 +16,13 @@ export const BULK_ACTION_REDISPATCH_AFTER_MS = 5 * 60_000;
 
 export const BULK_EXPORT_MAX_BYTES = 500 * 1024 * 1024;
 
+/** An export that takes longer than this has a stuck upload. It is stopped, and tried again. */
+export const BULK_EXPORT_MAX_BUILD_MS = 15 * 60_000;
+
 export const BULK_EXPORT_TTL_MS = 24 * 60 * 60_000;
+
+/** The notify job runs 30 seconds after an export ends. One that has not by now is lost. */
+export const BULK_EXPORT_NOTIFY_AFTER_MS = 2 * 60_000;
 
 export const BULK_EXPORT_DOWNLOAD_URL_TTL_SECONDS = 15 * 60;
 

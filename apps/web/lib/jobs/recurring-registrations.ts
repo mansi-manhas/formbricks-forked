@@ -10,6 +10,7 @@ import {
   type TRecurringJobKey,
   type TResponsePipelineJobData,
   type TSurveyBulkActionJobData,
+  type TSurveyBulkActionNotifyJobData,
   type TTwoFactorSessionRevocationJobData,
   type TWebhookDeliveryJobData,
   type TWorkflowHttpRequestDeliveryJobData,
@@ -65,6 +66,7 @@ import {
   SURVEY_ARCHIVE_PURGE_TIME_ZONE,
 } from "@/modules/survey/archive/lib/constants";
 import { processSurveyArchivePurgeJob } from "@/modules/survey/archive/lib/process-survey-archive-purge-job";
+import { processBulkExportNotifyJob } from "@/modules/survey/bulk-actions/lib/notify-requester";
 import { processBulkActionJob } from "@/modules/survey/bulk-actions/lib/process-bulk-action";
 import { reconcileBulkActions } from "@/modules/survey/bulk-actions/lib/reconcile-bulk-actions";
 import {
@@ -285,6 +287,8 @@ export const getJobHandlerOverrides = (): JobHandlerOverrides => ({
   [ONE_SHOT_JOB_NAMES.responsePipeline]:
     toJobHandlerOverride<TResponsePipelineJobData>(processResponsePipelineJob),
   [ONE_SHOT_JOB_NAMES.surveyBulkAction]: toJobHandlerOverride<TSurveyBulkActionJobData>(processBulkActionJob),
+  [ONE_SHOT_JOB_NAMES.surveyBulkActionNotify]:
+    toJobHandlerOverride<TSurveyBulkActionNotifyJobData>(processBulkExportNotifyJob),
   [ONE_SHOT_JOB_NAMES.twoFactorSessionRevocation]: toJobHandlerOverride<TTwoFactorSessionRevocationJobData>(
     processTwoFactorSessionRevocationJob
   ),

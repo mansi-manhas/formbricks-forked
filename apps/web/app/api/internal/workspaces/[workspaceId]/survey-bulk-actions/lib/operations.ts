@@ -1,25 +1,33 @@
 import "server-only";
 import { logger } from "@formbricks/logger";
+import { StorageErrorCode, getSignedDownloadUrl } from "@formbricks/storage";
 import { requireSessionWorkspaceAccess } from "@/app/api/v3/lib/auth";
 import {
   problemConflict,
+  problemGone,
+  problemInternalError,
   problemNotFound,
   problemServiceUnavailable,
   problemUnauthorized,
   problemUnprocessableContent,
   successResponse,
 } from "@/app/api/v3/lib/response";
-import type { TV3Authentication } from "@/app/api/v3/lib/types";
+import type { TV3AuditLog, TV3Authentication } from "@/app/api/v3/lib/types";
 import { can } from "@/lib/authorization";
 import { IS_STORAGE_CONFIGURED } from "@/lib/constants";
 import { getJobsQueueingConfig } from "@/lib/jobs/config";
 import { resolveSurveyActorContext } from "@/lib/survey/visibility/actor-context";
 import { buildVisibleSurveyWhere, buildWritableSurveyWhere } from "@/lib/survey/visibility/predicate";
 import { isNewReleaseWorkEnabled } from "@/lib/upgrade/compatibility";
+import { buildAttachmentContentDisposition } from "@/lib/utils/content-disposition";
 import { loggableError } from "@/lib/utils/loggable-error";
 import { getCreativesAccess } from "@/modules/ee/creatives/lib/access";
 import { hasCreatives } from "@/modules/ee/creatives/lib/access-rules";
-import { MAX_BULK_ACTION_SURVEYS } from "@/modules/survey/bulk-actions/lib/constants";
+import {
+  BULK_EXPORT_DOWNLOAD_URL_TTL_SECONDS,
+  MAX_BULK_ACTION_SURVEYS,
+} from "@/modules/survey/bulk-actions/lib/constants";
+import { buildBulkExportFileName } from "@/modules/survey/bulk-actions/lib/export-file-names";
 import { failBulkAction } from "@/modules/survey/bulk-actions/lib/fail-bulk-action";
 import { BULK_ACTION_ITEM_RUNNERS } from "@/modules/survey/bulk-actions/lib/item-runners";
 import { getBulkActionPreview } from "@/modules/survey/bulk-actions/lib/preview";
@@ -28,6 +36,7 @@ import {
   dismissBulkAction,
   dispatchBulkAction,
   getBulkAction,
+  getBulkExport,
   listBulkActions,
   markBulkActionSeen,
 } from "@/modules/survey/bulk-actions/lib/service";
@@ -193,4 +202,51 @@ export const updateBulkActionOperation = async ({
   if (result === "not_found") return problemNotFound(requestId, "SurveyBulkAction", null, instance);
   if (result === "running") return problemBulkActionRunning(requestId, instance);
   return successResponse({ id: bulkActionId }, { requestId });
+};
+
+/**
+ * A signed URL for a finished export's file. JSON rather than a redirect, because only a 2xx is audited as a
+ * success, and this is the request that lets the file out.
+ */
+export const downloadBulkExportOperation = async ({
+  bulkActionId,
+  auditLog,
+  ...request
+}: TBulkActionRequest & { bulkActionId: string; auditLog?: TV3AuditLog }): Promise<Response> => {
+  const { requestId, instance } = request;
+  const access = await authorizeBulkActions(request);
+  if (access.response) return access.response;
+
+  const row = await getBulkExport({ ...access.scope, id: bulkActionId });
+  if (!row) return problemNotFound(requestId, "SurveyBulkAction", null, instance);
+  if (auditLog) {
+    auditLog.organizationId = access.organizationId;
+    auditLog.targetId = row.id;
+  }
+
+  if (row.status !== "completed" || !row.expiresAt) {
+    return problemConflict(requestId, "This export is not ready to download.", instance, {
+      code: "bulk_export_not_ready",
+    });
+  }
+  const problemExpired = () =>
+    problemGone(requestId, "This export has expired. Export the surveys again.", {
+      instance,
+      code: "bulk_export_expired",
+    });
+  if (!row.storageKey || row.expiresAt.getTime() <= Date.now()) return problemExpired();
+
+  const signed = await getSignedDownloadUrl(row.storageKey, {
+    expiresIn: BULK_EXPORT_DOWNLOAD_URL_TTL_SECONDS,
+    responseContentDisposition: buildAttachmentContentDisposition(buildBulkExportFileName(row.createdAt)),
+  });
+  if (signed.ok) return successResponse({ url: signed.data }, { requestId, cache: "private, no-store" });
+
+  // No retry brings a missing file back, so it reads as expired and the user exports again.
+  if (signed.error.code === StorageErrorCode.FileNotFoundError) {
+    logger.warn({ bulkActionId }, "Bulk export file is missing from storage");
+    return problemExpired();
+  }
+  logger.error({ bulkActionId, err: loggableError(signed.error) }, "Failed to sign bulk export URL");
+  return problemInternalError(requestId, "The download link could not be created. Try again.", instance);
 };

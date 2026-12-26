@@ -6,6 +6,7 @@ import type { TSurveyStatus } from "@formbricks/types/surveys/types";
 import { withAuthorizationSurface } from "@/lib/authorization/context";
 import { loggableError } from "@/lib/utils/loggable-error";
 import { mapWithConcurrency } from "@/lib/utils/map-with-concurrency";
+import { beginExport, completeExport, failExport } from "./complete-export";
 import { BULK_ACTION_HEARTBEAT_INTERVAL_MS, BULK_ACTION_ITEM_CONCURRENCY } from "./constants";
 import { getBulkActionSkipReason } from "./eligibility";
 import { failBulkAction } from "./fail-bulk-action";
@@ -14,6 +15,7 @@ import {
   type TBulkActionItemRunner,
   type TBulkActionItemRunners,
 } from "./item-runners";
+import type { TBulkExport, TBulkExportOpener } from "./run-export";
 import {
   BULK_ACTION_ACTIVE_STATUSES,
   type TSurveyBulkActionItemResult,
@@ -22,7 +24,8 @@ import {
 
 /**
  * Works through one bulk action. Each survey is settled on its own, so a failure never undoes or stops the
- * others, and a worker that takes over after a crash or a deploy goes on with the surveys that are left.
+ * others, and a worker that takes over after a crash or a deploy goes on with the surveys that are left. An
+ * export makes one file, so there it starts over.
  *
  * Every write names the dispatch it belongs to, so a worker the reconcile job has replaced writes nothing.
  */
@@ -83,6 +86,36 @@ const runItem = async (
   );
 };
 
+/**
+ * What carries out the action on each survey, and the file of an export. Null when another worker has taken the
+ * export over.
+ */
+const openRunner = async (
+  runners: TBulkActionItemRunners,
+  action: Omit<Parameters<TBulkExportOpener>[0], "storageKey"> & { action: TSurveyBulkActionKind },
+  data: TSurveyBulkActionJobData
+): Promise<{ runner: TBulkActionItemRunner; exportFile: TBulkExport | null } | null> => {
+  if (action.action !== "export") {
+    const runner = runners[action.action];
+    return runner ? { runner, exportFile: null } : null;
+  }
+  const storageKey = await beginExport(data);
+  if (storageKey === null || !runners.export) return null;
+  const exportFile = runners.export({ ...action, storageKey });
+  return { runner: exportFile.addSurvey, exportFile };
+};
+
+const completeAction = async (
+  { bulkActionId, workspaceId, dispatchCount }: TSurveyBulkActionJobData,
+  exportFile: TBulkExport | null
+): Promise<void> => {
+  if (exportFile) return completeExport({ bulkActionId, workspaceId, dispatchCount }, exportFile);
+  await prisma.surveyBulkAction.updateMany({
+    where: { id: bulkActionId, workspaceId, dispatchCount, status: "running" },
+    data: { status: "completed", finishedAt: new Date() },
+  });
+};
+
 export const createBulkActionProcessor =
   (runners: TBulkActionItemRunners): JobHandler<TSurveyBulkActionJobData> =>
   async (data, context) => {
@@ -92,7 +125,15 @@ export const createBulkActionProcessor =
 
     const action = await prisma.surveyBulkAction.findFirst({
       where: { id: bulkActionId, workspaceId },
-      select: { id: true, workspaceId: true, requestedById: true, action: true, startedAt: true },
+      select: {
+        id: true,
+        workspaceId: true,
+        requestedById: true,
+        action: true,
+        exportFormat: true,
+        createdAt: true,
+        startedAt: true,
+      },
     });
     if (!action) return;
 
@@ -109,9 +150,9 @@ export const createBulkActionProcessor =
 
     const { requestedById } = action;
     if (requestedById === null) return failBulkAction(data, "requester_gone");
-    const runner = runners[action.action];
-    if (!runner) return failBulkAction(data, "unsupported_action");
+    if (!runners[action.action]) return failBulkAction(data, "unsupported_action");
 
+    let exportFile: TBulkExport | null = null;
     let isReplaced = false;
     const heartbeat = setInterval(() => {
       prisma.surveyBulkAction
@@ -137,6 +178,11 @@ export const createBulkActionProcessor =
     };
 
     try {
+      const opened = await openRunner(runners, action, data);
+      if (!opened) return;
+      const { runner } = opened;
+      exportFile = opened.exportFile;
+
       const items = await prisma.surveyBulkActionItem.findMany({
         where: { bulkActionId, outcome: { in: ["pending", "running"] } },
         select: { id: true, surveyId: true, outcome: true },
@@ -172,17 +218,15 @@ export const createBulkActionProcessor =
         return;
       }
       if (left > 0) return putJobBackFirst();
-
-      await prisma.surveyBulkAction.updateMany({
-        where: running,
-        data: { status: "completed", finishedAt: new Date() },
-      });
+      await completeAction(data, exportFile);
     } catch (error) {
       if (context.attempt < context.maxAttempts) throw error;
       logger.error({ ...logContext, err: loggableError(error) }, "Bulk survey action failed");
-      await failBulkAction(data, "unexpected");
+      if (exportFile) await failExport(data, exportFile, "unexpected");
+      else await failBulkAction(data, "unexpected");
     } finally {
       clearInterval(heartbeat);
+      await exportFile?.discard();
     }
   };
 

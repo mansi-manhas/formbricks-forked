@@ -18,6 +18,8 @@ import {
   sendPasswordResetNotifyEmail,
   sendResponseFinishedEmail,
   sendSsoSignInHintEmail,
+  sendSurveyBulkExportFailedEmail,
+  sendSurveyBulkExportReadyEmail,
   sendSurveyRetentionNoticeEmail,
   sendVerificationEmail,
   sendVerificationLinkEmail,
@@ -77,6 +79,8 @@ vi.mock("@formbricks/email", () => ({
   renderAccountDeletionEmail: renderEmail,
   renderAttachmentExportFailedEmail: renderEmail,
   renderAttachmentExportReadyEmail: renderEmail,
+  renderSurveyBulkExportReadyEmail: renderEmail,
+  renderSurveyBulkExportFailedEmail: renderEmail,
   renderEmbedSurveyPreviewEmail: renderEmail,
   renderForgotPasswordEmail: renderEmail,
   renderInviteAcceptedEmail: vi.fn(renderEmail),
@@ -218,6 +222,31 @@ const senders: [string, () => Promise<unknown>][] = [
       }),
   ],
   [
+    "survey_bulk_export",
+    () =>
+      sendSurveyBulkExportReadyEmail({
+        email,
+        locale,
+        userId: "user",
+        organizationId: "organization",
+        bulkActionId: "export",
+        exportedCount: 3,
+        missingCount: 1,
+        expiryDate: "December 27, 2026 at 3:30 PM UTC",
+      }),
+  ],
+  [
+    "survey_bulk_export",
+    () =>
+      sendSurveyBulkExportFailedEmail({
+        email,
+        locale,
+        userId: "user",
+        organizationId: "organization",
+        workspaceId: "workspace",
+      }),
+  ],
+  [
     "response_notification",
     () => sendResponseFinishedEmail({ email, locale }, "workspace", "org", survey, response, 1),
   ],
@@ -256,6 +285,7 @@ describe("email source attribution", () => {
       "email_change_verification",
       "survey_preview",
       "attachment_export",
+      "survey_bulk_export",
       "two_factor_enabled",
       "two_factor_disabled",
     ].includes(emailType)

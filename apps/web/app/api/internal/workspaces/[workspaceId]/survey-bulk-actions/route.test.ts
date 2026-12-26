@@ -37,6 +37,24 @@ describe("POST survey-bulk-actions", () => {
     expect(mocks.dispatchBulkAction).toHaveBeenCalledTimes(1);
   });
 
+  test("starts an export in the format it names", async () => {
+    const surveyIds = ids(2);
+    expect((await post({ action: "export", format: "xlsx", surveyIds })).status).toBe(202);
+    expect(mocks.createBulkAction).toHaveBeenCalledWith(
+      expect.objectContaining({ ...scope, action: "export", exportFormat: "xlsx", surveyIds })
+    );
+  });
+
+  test("answers 409 for an export without storage, while other actions still start", async () => {
+    mocks.isStorageConfigured = false;
+    expect(await outcomeOf(await post({ action: "export", format: "json", surveyIds: ids(1) }))).toEqual([
+      409,
+      "bulk_action_unavailable",
+    ]);
+    expect(mocks.createBulkAction).not.toHaveBeenCalled();
+    expect((await post({ action: "pause", surveyIds: ids(1) })).status).toBe(202);
+  });
+
   test("refuses 101 surveys and names the limit", async () => {
     const response = await post({ action: "pause", surveyIds: ids(101) });
     expect(response.status).toBe(422);
@@ -55,6 +73,7 @@ describe("POST survey-bulk-actions", () => {
     ["an unknown action", { action: "publish", surveyIds: ids(1) }],
     ["a malformed id", { action: "pause", surveyIds: ["../x"] }],
     ["an export without a format", { action: "export", surveyIds: ids(1) }],
+    ["an export in an unknown format", { action: "export", format: "csv", surveyIds: ids(1) }],
     ["a format on another action", { action: "pause", format: "json", surveyIds: ids(1) }],
   ])("answers 400 for %s", async (_label, body) => {
     expect((await post(body)).status).toBe(400);

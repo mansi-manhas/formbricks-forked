@@ -154,20 +154,20 @@ description: "Task list for bulk survey actions"
 
 - [x] T052 [P] [US4] Write failing unit tests in the Bulk module's `lib/export-file-names.test.ts` (same names, unsafe names) and `lib/storage-key.test.ts` (path recognized, URL-encoded forms included)
 - [x] T053 [P] [US4] Add a failing test to `apps/web/app/storage/[workspaceId]/[accessType]/[...filePath]/route.test.ts`: the export path answers 404
-- [ ] T054 [P] [US4] Write failing integration tests in the Bulk module's `lib/run-export.integration.test.ts`: same content as the single export, one failing survey leaves the others, no exportable survey fails the action, the size limit, and one `exported` audit record per survey
-- [ ] T055 [P] [US4] Write failing tests in the Bulk routes' `[bulkActionId]/download/route.test.ts`: another member, not ready, expired, missing file, and lost workspace access
-- [ ] T056 [P] [US4] Write failing tests in the Bulk module's `lib/notify-requester.test.ts`: no email when seen, one email when run twice, failure email, and no SMTP
+- [x] T054 [P] [US4] Write failing integration tests in the Bulk module's `lib/run-export.integration.test.ts`: same content as the single export, one failing survey leaves the others, no exportable survey fails the action, the size limit, and one `exported` audit record per survey
+- [x] T055 [P] [US4] Write failing tests in the Bulk routes' `[bulkActionId]/download/route.test.ts`: another member, not ready, expired, missing file, and lost workspace access
+- [x] T056 [P] [US4] Write failing tests in the Bulk module's `lib/notify-requester.test.ts`: no email when seen, one email when run twice, failure email, and no SMTP
 
 ### Implementation for User Story 4
 
 - [x] T057 [US4] Move the file builder from `apps/web/app/api/internal/surveys/[surveyId]/export/lib/operations.ts` to `apps/web/modules/survey/export/lib/build-export-file.ts`, with the single export using it and its tests still passing
 - [x] T058 [US4] Implement `lib/storage-key.ts` and `lib/export-file-names.ts` in the Bulk module, and refuse the path in `apps/web/app/storage/[workspaceId]/[accessType]/[...filePath]/route.ts` (depends on T052, T053)
-- [ ] T059 [US4] Implement `lib/run-export.ts` in the Bulk module: stream the zip to storage and finish the action. Follow data-model.md for `SurveyBulkAction.storageKey` and `SurveyBulkAction.expiresAt`. Queue the notify job and register the runner (depends on T054, T057, T058)
-- [ ] T060 [US4] Extend the Bulk routes' `route.ts` for exports: require `SurveyBulkAction.exportFormat` as data-model.md defines, and answer `bulk_action_unavailable` without storage. Cover both in `route.test.ts` (depends on T059)
-- [ ] T061 [US4] Implement the audited signed download in the Bulk routes' `[bulkActionId]/download/route.ts`, and add it to `apps/web/app/api/INTERNAL_ROUTES.md` (depends on T055, T058)
-- [ ] T062 [P] [US4] Add `survey-bulk-export-ready-email.tsx` and `survey-bulk-export-failed-email.tsx` to `packages/email/emails/survey/`, and wire them in `packages/email/src/` (`index.ts`, `lib/render.ts`, `lib/example-data.ts`, `lib/render.test.ts`)
-- [ ] T063 [US4] Implement `lib/notify-requester.ts` in the Bulk module, claiming `SurveyBulkAction.notifiedAt` (data-model.md) before sending. Add the senders to `apps/web/modules/email/index.tsx`, mock them in `apps/web/integration/setup.ts`, and register the handler in `apps/web/lib/jobs/recurring-registrations.ts` (depends on T056, T062)
-- [ ] T064 [US4] Extend the Bulk module's `lib/reconcile-bulk-actions.ts` and its integration test: delete expired and leftover files, and send lost emails (depends on T059, T063)
+- [x] T059 [US4] Implement `lib/run-export.ts` in the Bulk module: stream the zip to storage and finish the action. Follow data-model.md for `SurveyBulkAction.storageKey` and `SurveyBulkAction.expiresAt`. Queue the notify job and register the runner (depends on T054, T057, T058)
+- [x] T060 [US4] Extend the Bulk routes' `route.ts` for exports: require `SurveyBulkAction.exportFormat` as data-model.md defines, and answer `bulk_action_unavailable` without storage. Cover both in `route.test.ts` (depends on T059)
+- [x] T061 [US4] Implement the audited signed download in the Bulk routes' `[bulkActionId]/download/route.ts`, and add it to `apps/web/app/api/INTERNAL_ROUTES.md` (depends on T055, T058)
+- [x] T062 [P] [US4] Add `survey-bulk-export-ready-email.tsx` and `survey-bulk-export-failed-email.tsx` to `packages/email/emails/survey/`, and wire them in `packages/email/src/` (`index.ts`, `lib/render.ts`, `lib/example-data.ts`, `lib/render.test.ts`)
+- [x] T063 [US4] Implement `lib/notify-requester.ts` in the Bulk module, claiming `SurveyBulkAction.notifiedAt` (data-model.md) before sending. Add the senders to `apps/web/modules/email/index.tsx`, mock them in `apps/web/integration/setup.ts`, and register the handler in `apps/web/lib/jobs/recurring-registrations.ts` (depends on T056, T062)
+- [x] T064 [US4] Extend the Bulk module's `lib/reconcile-bulk-actions.ts` and its integration test: delete expired and leftover files, and send lost emails (depends on T059, T063)
 - [ ] T065 [P] [US4] Add the Export, download page and email texts to `apps/web/locales/en-US.json`
 - [ ] T066 [US4] Build the emailed page in `apps/web/app/(app)/survey-exports/[bulkActionId]/page.tsx`, following `attachment-exports`: sign-in redirect, requester only, download on click, expired state (depends on T061, T065)
 - [ ] T067 [US4] Add the Export menu to `components/bulk-action-bar.tsx`, and Download, expiry and "continues if you leave" to `components/bulk-action-status.tsx`, both in the Bulk module. Use `useBeforeUnloadPrompt` while an export runs (depends on T060, T061, T065)

@@ -1,14 +1,20 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { prisma } from "@formbricks/database";
 import { enqueueSurveyBulkActionJob } from "@formbricks/jobs";
+import { sendSurveyBulkExportFailedEmail, sendSurveyBulkExportReadyEmail } from "@/modules/email";
 import { createSurveys, seedBulkActionFixture } from "./integration-fixture";
 import { reconcileBulkActions } from "./reconcile-bulk-actions";
 import { createBulkAction } from "./service";
-import type { TSurveyBulkActionStatus } from "./types";
+import type { TSurveyBulkActionKind, TSurveyBulkActionStatus } from "./types";
 
 vi.mock("@formbricks/jobs", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@formbricks/jobs")>()),
   enqueueSurveyBulkActionJob: vi.fn(),
+}));
+const storage = vi.hoisted(() => ({ deleteFile: vi.fn() }));
+vi.mock("@formbricks/storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@formbricks/storage")>()),
+  deleteFile: storage.deleteFile,
 }));
 vi.mock("@/lib/jobs/config", () => ({ getJobsQueueingConfig: () => ({ enabled: true }) }));
 vi.mock("@/lib/upgrade/compatibility", () => ({ isNewReleaseWorkEnabled: () => Promise.resolve(true) }));
@@ -29,14 +35,19 @@ const start = async (
     heartbeatAt?: Date;
     finishedAt?: Date;
     dismissedAt?: Date;
+    seenAt?: Date;
+    notifiedAt?: Date;
+    expiresAt?: Date;
+    storageKey?: string;
   },
-  updatedAt: Date | undefined = data.heartbeatAt
+  updatedAt: Date | undefined = data.heartbeatAt,
+  action: TSurveyBulkActionKind = "pause"
 ): Promise<string> => {
   const row = await createBulkAction({
     workspaceId: fixture.workspaceId,
     requestedById: fixture.userId,
-    action: "pause",
-    exportFormat: null,
+    action,
+    exportFormat: action === "export" ? "json" : null,
     surveyIds,
     visibleWhere: {},
     writableWhere: {},
@@ -56,6 +67,9 @@ const read = (id: string) =>
 
 beforeEach(async () => {
   vi.mocked(enqueueSurveyBulkActionJob).mockReset();
+  vi.mocked(sendSurveyBulkExportReadyEmail).mockClear();
+  vi.mocked(sendSurveyBulkExportFailedEmail).mockClear();
+  storage.deleteFile.mockReset().mockResolvedValue({ ok: true, data: undefined });
   fixture = await seedBulkActionFixture();
   surveyIds = await createSurveys(fixture.workspaceId, ["A", "B"]);
 });
@@ -138,5 +152,76 @@ describe("bulk action reconcile", () => {
     const left = await prisma.surveyBulkAction.findMany({ select: { id: true } });
     expect(left.map(({ id }) => id).sort()).toEqual([...kept].sort());
     expect(await prisma.surveyBulkActionItem.count({ where: { bulkActionId: { in: deleted } } })).toBe(0);
+  });
+
+  const startExport = (data: Parameters<typeof start>[0]) => start(data, undefined, "export");
+  const storageKeyOf = async (id: string) =>
+    (await prisma.surveyBulkAction.findUniqueOrThrow({ where: { id } })).storageKey;
+
+  test("deletes the files of expired and failed exports, and keeps the others", async () => {
+    const seen = { finishedAt: ago(MINUTE), seenAt: ago(MINUTE) };
+    const expired = await startExport({
+      ...seen,
+      status: "completed",
+      storageKey: "expired",
+      expiresAt: ago(MINUTE),
+    });
+    const failed = await startExport({ ...seen, status: "failed", storageKey: "failed" });
+    const ready = await startExport({
+      ...seen,
+      status: "completed",
+      storageKey: "ready",
+      expiresAt: new Date(Date.now() + DAY),
+    });
+    const running = await startExport({ status: "running", heartbeatAt: new Date(), storageKey: "running" });
+
+    await reconcileBulkActions();
+
+    expect(new Set(storage.deleteFile.mock.calls.flat())).toEqual(new Set(["expired", "failed"]));
+    expect(await Promise.all([expired, failed, ready, running].map(storageKeyOf))).toEqual([
+      null,
+      null,
+      "ready",
+      "running",
+    ]);
+  });
+
+  test("tries again when storage could not delete a file, and goes on with the next", async () => {
+    const finished = { status: "failed" as const, finishedAt: ago(MINUTE), seenAt: ago(MINUTE) };
+    const first = await startExport({ ...finished, storageKey: "stuck" });
+    const second = await startExport({ ...finished, storageKey: "fine" });
+    storage.deleteFile.mockImplementation((key: string) =>
+      Promise.resolve(key === "stuck" ? { ok: false, error: { code: "unknown" } } : { ok: true })
+    );
+
+    await reconcileBulkActions();
+
+    expect(await storageKeyOf(first)).toBe("stuck");
+    expect(await storageKeyOf(second)).toBeNull();
+  });
+
+  test("sends the email of an export whose notify job was lost, once", async () => {
+    const expiresAt = new Date(Date.now() + DAY);
+    const lost = await startExport({ status: "completed", finishedAt: ago(3 * MINUTE), expiresAt });
+    await startExport({ status: "failed", finishedAt: ago(3 * MINUTE) });
+    // Its own job still has time, somebody saw it, it was sent, and it ended too long ago to matter.
+    await startExport({ status: "completed", finishedAt: ago(MINUTE), expiresAt });
+    await startExport({ status: "completed", finishedAt: ago(3 * MINUTE), expiresAt, seenAt: new Date() });
+    await startExport({
+      status: "completed",
+      finishedAt: ago(3 * MINUTE),
+      expiresAt,
+      notifiedAt: new Date(),
+    });
+    await startExport({ status: "failed", finishedAt: ago(2 * DAY) });
+    await start({ status: "completed", finishedAt: ago(3 * MINUTE) });
+
+    await reconcileBulkActions();
+    await reconcileBulkActions();
+
+    expect(sendSurveyBulkExportReadyEmail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ bulkActionId: lost, email: "requester@example.com" })
+    );
+    expect(sendSurveyBulkExportFailedEmail).toHaveBeenCalledTimes(1);
   });
 });

@@ -70,13 +70,17 @@ export const seedRunnerFixture = async () => {
     return { bulkActionId: row!.id, workspaceId, dispatchCount: 0 };
   };
 
-  const work = async (data: Awaited<ReturnType<typeof start>>) => {
+  const work = async (
+    data: Awaited<ReturnType<typeof start>>,
+    context: Partial<JobExecutionContext> = {}
+  ) => {
     await processBulkActionJob(data, {
       attempt: 1,
       jobId: "job",
       jobName: "survey-bulk-action.process",
       maxAttempts: 1,
       queueName: "survey-bulk-actions",
+      ...context,
     } satisfies JobExecutionContext);
     return prisma.surveyBulkActionItem.findMany({
       where: { bulkActionId: data.bulkActionId },

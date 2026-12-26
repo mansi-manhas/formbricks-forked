@@ -98,6 +98,7 @@ vi.mock("@formbricks/jobs", () => ({
     feedbackSourceImport: "feedback-source-import.process",
     responsePipeline: "response-pipeline.process",
     surveyBulkAction: "survey-bulk-action.process",
+    surveyBulkActionNotify: "survey-bulk-action.notify",
     webhookDelivery: "webhook-delivery.process",
     workflowRun: "workflow-run.process",
     twoFactorSessionRevocation: "two-factor-session-revocation.process",
@@ -250,6 +251,10 @@ vi.mock("@/modules/storage/attachment-export/process-attachment-export-job", () 
 
 vi.mock("@/modules/storage/attachment-export/process-attachment-export-reconcile-job", () => ({
   processAttachmentExportReconcileJob: vi.fn(),
+}));
+
+vi.mock("@/modules/survey/bulk-actions/lib/notify-requester", () => ({
+  processBulkExportNotifyJob: vi.fn(),
 }));
 
 vi.mock("@/modules/survey/bulk-actions/lib/process-bulk-action", () => ({

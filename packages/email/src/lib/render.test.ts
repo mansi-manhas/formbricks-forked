@@ -18,6 +18,8 @@ import {
   renderResponseFinishedEmail,
   renderSsoRecoveryFactorsRemovedEmail,
   renderSsoSignInHintEmail,
+  renderSurveyBulkExportFailedEmail,
+  renderSurveyBulkExportReadyEmail,
   renderSurveyRetentionNoticeEmail,
   renderVerificationEmail,
 } from "../index";
@@ -82,6 +84,14 @@ const renderers: [string, () => Promise<string>][] = [
   [
     "renderAttachmentExportFailedEmail",
     () => renderAttachmentExportFailedEmail({ ...exampleData.attachmentExportFailedEmail, ...legal, t }),
+  ],
+  [
+    "renderSurveyBulkExportReadyEmail",
+    () => renderSurveyBulkExportReadyEmail({ ...exampleData.surveyBulkExportReadyEmail, ...legal, t }),
+  ],
+  [
+    "renderSurveyBulkExportFailedEmail",
+    () => renderSurveyBulkExportFailedEmail({ ...exampleData.surveyBulkExportFailedEmail, ...legal, t }),
   ],
   [
     "renderMemberRetentionNoticeEmail",

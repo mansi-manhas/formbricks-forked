@@ -3,6 +3,7 @@ import type { TSurveyStatus } from "@formbricks/types/surveys/types";
 import type { TV3Authentication } from "@/app/api/v3/lib/types";
 import { runArchive } from "./run-archive";
 import { runDelete } from "./run-delete";
+import { type TBulkExportOpener, openBulkExport } from "./run-export";
 import { runStatusChange } from "./run-status-change";
 import type { TSurveyBulkActionItemResult, TSurveyBulkActionKind } from "./types";
 
@@ -19,11 +20,15 @@ export interface TBulkActionRunnerItem {
 /** Carries out one action on one survey, through the operation the row menu uses. */
 export type TBulkActionItemRunner = (item: TBulkActionRunnerItem) => Promise<TSurveyBulkActionItemResult>;
 
-export type TBulkActionItemRunners = Partial<Record<TSurveyBulkActionKind, TBulkActionItemRunner>>;
+/** An export has no runner of its own: its surveys go into one file, which has to be opened first. */
+export type TBulkActionItemRunners = Partial<
+  Record<Exclude<TSurveyBulkActionKind, "export">, TBulkActionItemRunner>
+> & { export?: TBulkExportOpener };
 
 export const BULK_ACTION_ITEM_RUNNERS: TBulkActionItemRunners = {
   pause: runStatusChange("paused"),
   close: runStatusChange("completed"),
   archive: runArchive,
   delete: runDelete,
+  export: openBulkExport,
 };

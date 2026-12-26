@@ -47,6 +47,8 @@ vi.mock("@/modules/email", () => ({
   sendAccountDeletedEmail: vi.fn(() => Promise.resolve(true)),
   sendAttachmentExportFailedEmail: vi.fn(() => Promise.resolve(true)),
   sendAttachmentExportReadyEmail: vi.fn(() => Promise.resolve(true)),
+  sendSurveyBulkExportFailedEmail: vi.fn(() => Promise.resolve(true)),
+  sendSurveyBulkExportReadyEmail: vi.fn(() => Promise.resolve(true)),
   sendInviteAcceptedEmail: vi.fn(async () => undefined), // returns void, not boolean
   sendInviteMemberEmail: vi.fn(() => Promise.resolve(true)),
   // Workflow runs send through this (the live run effects import it).

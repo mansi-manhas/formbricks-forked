@@ -30,6 +30,8 @@ import {
   ResponseFinishedEmail,
   ResponseFinishedEmailProps,
 } from "../../emails/survey/response-finished-email";
+import { SurveyBulkExportFailedEmail } from "../../emails/survey/survey-bulk-export-failed-email";
+import { SurveyBulkExportReadyEmail } from "../../emails/survey/survey-bulk-export-ready-email";
 import { TEmailTemplateLegalProps } from "../types/email";
 import { TResolvedEmailStyle } from "../types/email-style";
 import { TFunction } from "../types/translations";
@@ -190,6 +192,27 @@ export async function renderAttachmentExportFailedEmail(
   } & TEmailTemplateLegalProps
 ): Promise<string> {
   return await render(AttachmentExportFailedEmail(props));
+}
+
+export async function renderSurveyBulkExportReadyEmail(
+  props: {
+    exportedCount: string;
+    missingCount: string | null;
+    expiryDate: string;
+    downloadLink: string;
+    t: TFunction;
+  } & TEmailTemplateLegalProps
+): Promise<string> {
+  return await render(SurveyBulkExportReadyEmail(props));
+}
+
+export async function renderSurveyBulkExportFailedEmail(
+  props: {
+    surveysLink: string;
+    t: TFunction;
+  } & TEmailTemplateLegalProps
+): Promise<string> {
+  return await render(SurveyBulkExportFailedEmail(props));
 }
 
 export async function renderInviteEmail(

@@ -80,7 +80,8 @@ const toItemResult = async (
 export const runSurveyOperation = async (
   item: TBulkActionRunnerItem,
   auditAction: TAuditAction,
-  operation: (params: TSurveyOperationParams) => Promise<Response>
+  operation: (params: TSurveyOperationParams) => Promise<Response>,
+  queueAudit: TV3AuditQueue = queueAuditEventWithoutRequest
 ): Promise<TSurveyBulkActionItemResult> => {
   const { surveyId, bulkActionId, authentication } = item;
   const requestId = randomUUID();
@@ -89,7 +90,6 @@ export const runSurveyOperation = async (
   // A refusal comes before the operation names its target, and here the record would not say which it was.
   if (auditLog) auditLog.targetId = surveyId;
 
-  const queueAudit = queueAuditEventWithoutRequest;
   const log = logger.withContext({ requestId, surveyId, bulkActionId });
   try {
     const response = await operation({

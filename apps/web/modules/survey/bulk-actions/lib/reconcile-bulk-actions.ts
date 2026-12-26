@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@formbricks/database";
 import type { Prisma } from "@formbricks/database/prisma";
 import { logger } from "@formbricks/logger";
+import { deleteFile } from "@formbricks/storage";
 import { getJobsQueueingConfig } from "@/lib/jobs/config";
 import { isNewReleaseWorkEnabled } from "@/lib/upgrade/compatibility";
 import { loggableError } from "@/lib/utils/loggable-error";
@@ -11,8 +12,11 @@ import {
   BULK_ACTION_RECONCILE_BATCH,
   BULK_ACTION_REDISPATCH_AFTER_MS,
   BULK_ACTION_UNDISMISSED_RETENTION_MS,
+  BULK_EXPORT_NOTIFY_AFTER_MS,
+  BULK_EXPORT_TTL_MS,
 } from "./constants";
 import { failBulkAction } from "./fail-bulk-action";
+import { notifyBulkExportRequester } from "./notify-requester";
 import { dispatchBulkAction } from "./service";
 
 /**
@@ -60,6 +64,48 @@ const resumeLostActions = async (now: number): Promise<void> => {
   }
 };
 
+/** The files of expired exports, and those a failed one left behind. */
+const deleteExportFiles = async (now: number): Promise<void> => {
+  const rows = await prisma.surveyBulkAction.findMany({
+    where: {
+      storageKey: { not: null },
+      OR: [{ status: "completed", expiresAt: { lt: new Date(now) } }, { status: "failed" }],
+    },
+    select: { id: true, storageKey: true },
+    // The least recently tried first, so files that storage refuses to delete do not hold up the rest.
+    orderBy: { updatedAt: "asc" },
+    take: BULK_ACTION_RECONCILE_BATCH,
+  });
+  for (const { id, storageKey } of rows) {
+    if (!storageKey) continue;
+    const deleted = await deleteFile(storageKey);
+    if (!deleted.ok) logger.warn({ bulkActionId: id }, "Failed to delete bulk export file; will retry");
+    await prisma.surveyBulkAction.updateMany({
+      where: { id },
+      data: deleted.ok ? { storageKey: null } : { updatedAt: new Date() },
+    });
+  }
+};
+
+/** Exports whose notify job was lost, or that ended here. After a day the news is no use. */
+const sendLostEmails = async (now: number): Promise<void> => {
+  const rows = await prisma.surveyBulkAction.findMany({
+    where: {
+      action: "export",
+      status: { in: ["completed", "failed"] },
+      seenAt: null,
+      notifiedAt: null,
+      finishedAt: { gt: new Date(now - BULK_EXPORT_TTL_MS), lt: new Date(now - BULK_EXPORT_NOTIFY_AFTER_MS) },
+    },
+    select: { id: true, workspaceId: true },
+    orderBy: { finishedAt: "asc" },
+    take: BULK_ACTION_RECONCILE_BATCH,
+  });
+  for (const { id, workspaceId } of rows) {
+    await notifyBulkExportRequester({ bulkActionId: id, workspaceId });
+  }
+};
+
 const deleteOldActions = async (now: number): Promise<void> => {
   const old = await prisma.surveyBulkAction.findMany({
     where: {
@@ -81,5 +127,7 @@ const deleteOldActions = async (now: number): Promise<void> => {
 export const reconcileBulkActions = async (): Promise<void> => {
   const now = Date.now();
   await resumeLostActions(now);
+  await deleteExportFiles(now);
+  await sendLostEmails(now);
   await deleteOldActions(now);
 };
