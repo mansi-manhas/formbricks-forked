@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { prisma } from "@formbricks/database";
 import { synchronizeAuthzedIntegrationFixture } from "@/integration/authzed";
-import { sessionOf } from "@/integration/dashboards-fixture";
 import { getRequesterExport } from "./requester-export";
 import { seedRunnerFixture } from "./runner-fixture";
 
@@ -11,7 +10,8 @@ let id: string;
 const HOUR = 60 * 60_000;
 const update = (data: Parameters<typeof prisma.surveyBulkAction.update>[0]["data"]) =>
   prisma.surveyBulkAction.update({ where: { id }, data });
-const open = (userId = fixture.users.viewer) => getRequesterExport(id, sessionOf(userId));
+const open = (userId = fixture.users.viewer) =>
+  getRequesterExport(id, { user: { id: userId }, expires: new Date(Date.now() + HOUR).toISOString() });
 
 beforeEach(async () => {
   fixture = await seedRunnerFixture();

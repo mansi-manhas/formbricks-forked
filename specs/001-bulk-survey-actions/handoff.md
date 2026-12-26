@@ -5,10 +5,11 @@ Notes for whoever continues this feature without the original conversation, a cl
 
 ## Where it stands (2026-12-26)
 
-- T001 to T051 are done: bulk Pause, Close, Archive and Delete work from the Survey list.
-- Export (Phase 6, T052 to T067) has not been started. The API answers `bulk_action_unavailable` for it, and the
-  bulk bar has no Export button yet.
-- Phase 7 is open. Lint, typecheck, the affected unit tests and the module's 30 integration tests passed.
+- T001 to T067 are done: bulk Pause, Close, Archive, Delete and Export work from the Survey list.
+- Phase 7 has not been started. T070, T075 and T076 must not be missed before merging.
+- For Phase 6, typecheck, the affected unit tests and the module's 46 integration tests passed. Type-aware lint passed
+  on every changed file, but not on the whole repository: that run did not finish on a machine with 8 GB of memory.
+- Quickstart scenarios 7 to 11 were checked in a browser, with the bundled RustFS and MailHog.
 
 ## Start in a fresh container
 
@@ -20,7 +21,7 @@ Notes for whoever continues this feature without the original conversation, a cl
    ```
 
 3. Run `pnpm db:migrate:dev`: the database needs `20261225120000_add_survey_bulk_actions`.
-4. Continue with `/speckit-implement`, from T052.
+4. Continue with `/speckit-implement`, from T068.
 
 ## Run the integration tests
 
@@ -86,17 +87,23 @@ A click before the page is interactive is lost. Use `clickUntilVisible` for the 
 - Without a licence key there is no Creatives access, so the confirmations do not mention creatives. The result of a
   refused delete still names them, as the row menu does.
 
-## For Export
+## About Export
 
-- `lib/process-bulk-action.ts` runs one runner per survey. An export also needs a step that finishes the zip, one that
-  discards it on failure, and a full restart when it resumes.
-- The notify job can be queued (`enqueueSurveyBulkActionNotifyJob`), but its handler is not registered in
-  `apps/web/lib/jobs/recurring-registrations.ts`. When it is, add `surveyBulkActionNotify` to `ONE_SHOT_JOB_NAMES`
-  in `instrumentation-jobs.test-fixture.ts`.
-- `lib/reconcile-bulk-actions.ts` keeps rows with a `storageKey`. Deleting expired files is part of T064.
-- `hooks/use-bulk-actions.ts` never reports an action as seen. Exports need it: it is what stops the email.
-- `lib/texts.ts` and `components/bulk-action-status.tsx` leave exports out through `TSurveyBulkChange`.
-- Worker code must pass `queueAuditEventWithoutRequest`: the normal audit queue needs a request.
-- Models to follow: `modules/storage/attachment-export/process-attachment-export-job.ts` for the upload, and
-  `app/api/(internal)/surveys/[surveyId]/attachment-exports/[exportId]/download/route.ts` for the download.
-- Testing it end to end needs storage: the `S3_*` settings were empty in the original environment.
+- `lib/run-export.ts` makes the file, and `lib/complete-export.ts` starts, finishes or fails the export around it. An
+  export that is retried, resumed or handed over starts from its first survey, because a half-made zip cannot go on.
+- Audit records are held back until the file is stored, so a retry does not record a survey twice.
+- A survey that would take the file over 500 MB is left out and fails as `unexpected`.
+- To test it end to end, set these in `.env`. They are the bundled RustFS's, from `docker-compose.dev.yml`:
+
+  ```bash
+  S3_ACCESS_KEY=devrustfs-service
+  S3_SECRET_KEY=devrustfs-service123
+  S3_REGION=us-east-1
+  S3_BUCKET_NAME=formbricks
+  S3_ENDPOINT_URL=http://localhost:9000
+  S3_FORCE_PATH_STYLE=1
+  ```
+
+- Emails arrive in MailHog, at `http://localhost:8025`.
+- With 8 GB of memory, add swap and stop `hub`, `hub-worker` and `cube` first. Without that the typecheck is killed, and
+  the dev server restarts in the middle of requests.
