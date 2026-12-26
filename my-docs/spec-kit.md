@@ -289,7 +289,7 @@ State on 25 December 2026:
   Link to them instead of copying them, and don't invent new rules.
   ```
 
-- **The skills are not shared through Git.** `.gitignore` excludes new folders in `.claude/skills/`, so committing `.specify/` alone gives a fresh clone the templates without the `/speckit-*` skills. Either add exceptions for them to `.gitignore`, or have each person install them locally.
+- **The skills need an exception to be shared through Git.** `.gitignore` excludes new folders in `.claude/skills/`. This repo now has the exception `!.claude/skills/speckit-*`, so a fresh clone or cloud session gets the `/speckit-*` skills too.
 - **The repo has its own similar skills:** `/to-spec`, `/to-tickets` and `/implement-spec`, which work with Linear. Pick one approach per feature so you don't end up with two specs.
 
 ## Links

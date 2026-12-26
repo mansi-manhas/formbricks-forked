@@ -109,6 +109,8 @@ authzed/*.perf.jsonl
 !.claude/skills/to-spec
 !.claude/skills/to-tickets
 !.claude/skills/writing-for-agents
+# Spec Kit installs its skills here as real folders, not symlinks.
+!.claude/skills/speckit-*
 
 # Local tickets from /to-tickets (see docs/agents/issue-tracker.md)
 .scratch/
