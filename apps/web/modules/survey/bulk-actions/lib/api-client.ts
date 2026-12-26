@@ -29,6 +29,15 @@ export const getBulkActionPreview = (
     signal,
   });
 
+export const getBulkExportDownloadUrl = ({
+  workspaceId,
+  bulkActionId,
+}: {
+  workspaceId: string;
+  bulkActionId: string;
+}) =>
+  getApiData<{ url: string }>(bulkActionsPath(workspaceId, `/${encodeURIComponent(bulkActionId)}/download`));
+
 export const updateBulkAction = ({
   workspaceId,
   bulkActionId,

@@ -461,6 +461,7 @@ export const SurveysList = ({
             }
           />
           <BulkActionStatus
+            workspaceId={workspace.id}
             actions={bulkActions.actions}
             selectedCount={selectedSurveys.length}
             dismiss={bulkActions.dismiss}

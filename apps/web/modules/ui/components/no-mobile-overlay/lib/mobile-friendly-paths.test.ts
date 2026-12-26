@@ -2,7 +2,8 @@ import { describe, expect, test } from "vitest";
 import { isMobileFriendlyPath } from "./mobile-friendly-paths";
 
 describe("isMobileFriendlyPath", () => {
-  test("lets the attachment export page an email links to show on a phone", () => {
+  test("lets the export pages an email links to show on a phone", () => {
+    expect(isMobileFriendlyPath("/survey-exports/clh1abcd0000xyz")).toBe(true);
     expect(isMobileFriendlyPath("/attachment-exports/clh1abcd0000xyz")).toBe(true);
   });
 

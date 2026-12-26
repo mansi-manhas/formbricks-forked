@@ -57,6 +57,19 @@ export const useBulkActions = ({
     if (hasFinished) void queryClient.invalidateQueries({ queryKey: surveyKeys.lists() });
   }, [actions, onSettled, queryClient]);
 
+  // An export nobody has seen the end of is emailed, so say when this page has shown it.
+  const reported = useRef(new Set<string>());
+  useEffect(() => {
+    for (const action of actions) {
+      if (action.action !== "export" || isActive(action) || reported.current.has(action.id)) continue;
+      reported.current.add(action.id);
+      // Not worth telling the user: at worst they also get the email.
+      updateBulkAction({ workspaceId, bulkActionId: action.id, update: "seen" }).catch(() =>
+        reported.current.delete(action.id)
+      );
+    }
+  }, [actions, workspaceId]);
+
   const start = useMutation({
     mutationFn: startBulkAction,
     onSuccess: async (action, { surveyIds }) => {

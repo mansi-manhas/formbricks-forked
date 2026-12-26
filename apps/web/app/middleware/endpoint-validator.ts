@@ -43,7 +43,7 @@ export const isIntegrationRoute = (url: string): boolean => {
 /**
  * Path prefixes that need a signed-in user, as whole path segments. They mirror the authenticated route
  * tree: everything under `app/(app)` that is not public (`/workspaces`, `/organizations`, `/account`,
- * `/attachment-exports`; `/billing-confirmation` is the Stripe return page and stays public), the legacy
+ * `/attachment-exports`, `/survey-exports`; `/billing-confirmation` is the Stripe return page and stays public), the legacy
  * `app/(redirects)/environments` links and the organization setup step. Add a prefix here when a new
  * top-level authenticated route appears.
  *
@@ -55,6 +55,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/organizations",
   "/account",
   "/attachment-exports",
+  "/survey-exports",
   "/environments",
   "/setup/organization",
 ] as const;

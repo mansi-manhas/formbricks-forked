@@ -21,6 +21,7 @@ describe("endpoint-validator", () => {
       expect(isAuthProtectedRoute("/account/settings/profile")).toBe(true);
       expect(isAuthProtectedRoute("/account/authorize")).toBe(true);
       expect(isAuthProtectedRoute("/attachment-exports/abc123")).toBe(true);
+      expect(isAuthProtectedRoute("/survey-exports/abc123")).toBe(true);
       expect(isAuthProtectedRoute("/organizations/abc/workspaces/new/survey")).toBe(true);
     });
 

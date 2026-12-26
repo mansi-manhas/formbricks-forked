@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
-import type { TSurveyBulkAction, TSurveyBulkActionIssue, TSurveyBulkActionSkipReason } from "./types";
+import type { TSurveyBulkActionIssue, TSurveyBulkActionKind, TSurveyBulkActionSkipReason } from "./types";
 
-/** The actions that change surveys. Export is confirmed, shown and named in its own way. */
-export type TSurveyBulkChange = Exclude<TSurveyBulkAction["action"], "export">;
+/** The actions that change surveys, and so are confirmed first. */
+export type TSurveyBulkChange = Exclude<TSurveyBulkActionKind, "export">;
 
-export const getRunningText = (action: TSurveyBulkChange, done: number, total: number, t: TFunction) => {
+export const getRunningText = (action: TSurveyBulkActionKind, done: number, total: number, t: TFunction) => {
   switch (action) {
     case "pause":
       return t("workspace.surveys.bulk_actions.running_pause", { done, total });
@@ -14,11 +14,13 @@ export const getRunningText = (action: TSurveyBulkChange, done: number, total: n
       return t("workspace.surveys.bulk_actions.running_archive", { done, total });
     case "delete":
       return t("workspace.surveys.bulk_actions.running_delete", { done, total });
+    case "export":
+      return t("workspace.surveys.bulk_actions.running_export", { done, total });
   }
   throw new Error("Unhandled bulk action", { cause: action satisfies never });
 };
 
-export const getDoneText = (action: TSurveyBulkChange, count: number, t: TFunction): string => {
+export const getDoneText = (action: TSurveyBulkActionKind, count: number, t: TFunction): string => {
   switch (action) {
     case "pause":
       return t("workspace.surveys.bulk_actions.done_pause", { count });
@@ -28,6 +30,8 @@ export const getDoneText = (action: TSurveyBulkChange, count: number, t: TFuncti
       return t("workspace.surveys.bulk_actions.done_archive", { count });
     case "delete":
       return t("workspace.surveys.bulk_actions.done_delete", { count });
+    case "export":
+      return t("workspace.surveys.bulk_actions.done_export", { count });
   }
   throw new Error("Unhandled bulk action", { cause: action satisfies never });
 };

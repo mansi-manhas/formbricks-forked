@@ -3,28 +3,9 @@ import { prisma } from "@formbricks/database";
 import type { JobHandler, TSurveyBulkActionNotifyJobData } from "@formbricks/jobs";
 import { logger } from "@formbricks/logger";
 import { ZUserLocale } from "@formbricks/types/user";
-import { formatDateTimeForDisplay } from "@/lib/utils/datetime";
 import { loggableError } from "@/lib/utils/loggable-error";
 import { sendSurveyBulkExportFailedEmail, sendSurveyBulkExportReadyEmail } from "@/modules/email";
-
-/** The file lives for a day, so the reader needs the hour, and the time zone it is in. */
-const formatExpiry = (expiresAt: Date, locale: string, timeZone: string): string => {
-  const options = {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZoneName: "short",
-  } as const;
-  try {
-    return formatDateTimeForDisplay(expiresAt, locale, { ...options, timeZone });
-  } catch (error) {
-    // An unknown zone name.
-    if (!(error instanceof RangeError)) throw error;
-    return formatDateTimeForDisplay(expiresAt, locale, { ...options, timeZone: "UTC" });
-  }
-};
+import { formatExportExpiry } from "./export-expiry";
 
 /**
  * Emails the user how their export ended, unless a page has already shown them. The row is claimed before
@@ -79,7 +60,7 @@ export const notifyBulkExportRequester = async ({
             bulkActionId,
             exportedCount,
             missingCount: row.totalCount - exportedCount,
-            expiryDate: formatExpiry(row.expiresAt, locale, organization.displayTimeZone ?? "UTC"),
+            expiryDate: formatExportExpiry(row.expiresAt, locale, organization.displayTimeZone),
           })
         : await sendSurveyBulkExportFailedEmail({ ...recipient, workspaceId });
     if (!isSent) logger.info({ bulkActionId }, "Bulk export email not sent: SMTP is not configured");

@@ -1,6 +1,15 @@
 "use client";
 
-import { ArchiveIcon, CircleCheckIcon, LockIcon, type LucideIcon, PauseIcon, TrashIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ChevronDownIcon,
+  CircleCheckIcon,
+  DownloadIcon,
+  LockIcon,
+  type LucideIcon,
+  PauseIcon,
+  TrashIcon,
+} from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
@@ -13,7 +22,14 @@ import {
   planBulkAction,
 } from "@/modules/survey/bulk-actions/lib/eligibility";
 import { type TSurveyBulkChange, getUnavailableText } from "@/modules/survey/bulk-actions/lib/texts";
+import type { TSurveyExportFormat } from "@/modules/survey/export/lib/formats";
 import { Button } from "@/modules/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/modules/ui/components/dropdown-menu";
 import { TooltipRenderer } from "@/modules/ui/components/tooltip";
 import { ConfirmArchiveDialog } from "./confirm-archive-dialog";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
@@ -25,6 +41,12 @@ interface BulkActionBarProps {
   isRunning: boolean;
   start: ReturnType<typeof useBulkActions>["start"];
   onClear: () => void;
+}
+
+interface TBulkChangeButton {
+  action: TSurveyBulkChange;
+  label: string;
+  Icon: LucideIcon;
 }
 
 const BulkActionButton = ({
@@ -48,6 +70,49 @@ const BulkActionButton = ({
   </TooltipRenderer>
 );
 
+/** Export asks for a format instead of a confirmation: it changes nothing. */
+const BulkExportMenu = ({
+  unavailableText,
+  isStarting,
+  onExport,
+}: Readonly<{
+  unavailableText: string | null;
+  isStarting: boolean;
+  onExport: (format: TSurveyExportFormat) => void;
+}>) => {
+  const { t } = useTranslation();
+  const label = t("workspace.surveys.bulk_actions.export");
+  if (unavailableText !== null) {
+    return (
+      <BulkActionButton
+        label={label}
+        Icon={DownloadIcon}
+        unavailableText={unavailableText}
+        onClick={() => undefined}
+      />
+    );
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" size="sm" loading={isStarting}>
+          <DownloadIcon />
+          {label}
+          <ChevronDownIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem onSelect={() => onExport("json")}>
+          {t("workspace.surveys.export.formbricks_file")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onExport("xlsx")}>
+          {t("workspace.surveys.export.excel_file")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
 /** What can be done with the selected surveys. It takes the place of the list's toolbar controls. */
 export const BulkActionBar = ({
   workspaceId,
@@ -62,6 +127,15 @@ export const BulkActionBar = ({
     null
   );
 
+  const handleStartError = (error: Error) =>
+    toast.error(getV3ApiErrorMessage(error, t("workspace.surveys.bulk_actions.start_failed")));
+
+  const handleExport = (format: TSurveyExportFormat) =>
+    start.mutate(
+      { workspaceId, action: "export", format, surveyIds: surveys.map(({ id }) => id) },
+      { onError: handleStartError }
+    );
+
   const handleConfirm = () => {
     if (!confirming) return;
     const { action, plan } = confirming;
@@ -71,15 +145,17 @@ export const BulkActionBar = ({
       { workspaceId, action, surveyIds },
       {
         onSuccess: () => setConfirming(null),
-        onError: (error) =>
-          toast.error(getV3ApiErrorMessage(error, t("workspace.surveys.bulk_actions.start_failed"))),
+        onError: handleStartError,
       }
     );
   };
 
-  const actions: { action: TSurveyBulkChange; label: string; Icon: LucideIcon }[] = [
+  const runningText = isRunning ? t("workspace.surveys.bulk_actions.unavailable_running") : null;
+  const statusChanges: TBulkChangeButton[] = [
     { action: "pause", label: t("workspace.surveys.bulk_actions.pause"), Icon: PauseIcon },
     { action: "close", label: t("workspace.surveys.bulk_actions.close"), Icon: CircleCheckIcon },
+  ];
+  const removals: TBulkChangeButton[] = [
     { action: "archive", label: t("workspace.surveys.bulk_actions.archive"), Icon: ArchiveIcon },
     { action: "delete", label: t("common.delete"), Icon: TrashIcon },
   ];
@@ -90,6 +166,20 @@ export const BulkActionBar = ({
     onClose: () => setConfirming(null),
   };
 
+  const renderButton = ({ action, label, Icon }: TBulkChangeButton) => {
+    const plan = planBulkAction(action, surveys);
+    const reasonText = plan.unavailableReason ? getUnavailableText(plan.unavailableReason, t) : null;
+    return (
+      <BulkActionButton
+        key={action}
+        label={label}
+        Icon={Icon}
+        unavailableText={runningText ?? reasonText}
+        onClick={() => setConfirming({ action, plan })}
+      />
+    );
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="survey-bulk-action-bar">
       <span className="text-sm font-medium text-slate-900">
@@ -98,19 +188,9 @@ export const BulkActionBar = ({
       <Button variant="ghost" size="sm" onClick={onClear}>
         {t("common.clear_selection")}
       </Button>
-      {actions.map(({ action, label, Icon }) => {
-        const plan = planBulkAction(action, surveys);
-        const reasonText = plan.unavailableReason ? getUnavailableText(plan.unavailableReason, t) : null;
-        return (
-          <BulkActionButton
-            key={action}
-            label={label}
-            Icon={Icon}
-            unavailableText={isRunning ? t("workspace.surveys.bulk_actions.unavailable_running") : reasonText}
-            onClick={() => setConfirming({ action, plan })}
-          />
-        );
-      })}
+      {statusChanges.map(renderButton)}
+      <BulkExportMenu unavailableText={runningText} isStarting={start.isPending} onExport={handleExport} />
+      {removals.map(renderButton)}
       {surveys.length >= MAX_BULK_ACTION_SURVEYS && (
         <span className="text-sm text-slate-500">
           {t("workspace.surveys.bulk_actions.selection_limit", { max: MAX_BULK_ACTION_SURVEYS })}

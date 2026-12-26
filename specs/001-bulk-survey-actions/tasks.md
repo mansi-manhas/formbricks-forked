@@ -168,9 +168,9 @@ description: "Task list for bulk survey actions"
 - [x] T062 [P] [US4] Add `survey-bulk-export-ready-email.tsx` and `survey-bulk-export-failed-email.tsx` to `packages/email/emails/survey/`, and wire them in `packages/email/src/` (`index.ts`, `lib/render.ts`, `lib/example-data.ts`, `lib/render.test.ts`)
 - [x] T063 [US4] Implement `lib/notify-requester.ts` in the Bulk module, claiming `SurveyBulkAction.notifiedAt` (data-model.md) before sending. Add the senders to `apps/web/modules/email/index.tsx`, mock them in `apps/web/integration/setup.ts`, and register the handler in `apps/web/lib/jobs/recurring-registrations.ts` (depends on T056, T062)
 - [x] T064 [US4] Extend the Bulk module's `lib/reconcile-bulk-actions.ts` and its integration test: delete expired and leftover files, and send lost emails (depends on T059, T063)
-- [ ] T065 [P] [US4] Add the Export, download page and email texts to `apps/web/locales/en-US.json`
-- [ ] T066 [US4] Build the emailed page in `apps/web/app/(app)/survey-exports/[bulkActionId]/page.tsx`, following `attachment-exports`: sign-in redirect, requester only, download on click, expired state (depends on T061, T065)
-- [ ] T067 [US4] Add the Export menu to `components/bulk-action-bar.tsx`, and Download, expiry and "continues if you leave" to `components/bulk-action-status.tsx`, both in the Bulk module. Use `useBeforeUnloadPrompt` while an export runs (depends on T060, T061, T065)
+- [X] T065 [P] [US4] Add the Export, download page and email texts to `apps/web/locales/en-US.json`
+- [X] T066 [US4] Build the emailed page in `apps/web/app/(app)/survey-exports/[bulkActionId]/page.tsx`, following `attachment-exports`: sign-in redirect, requester only, download on click, expired state (depends on T061, T065)
+- [X] T067 [US4] Add the Export menu to `components/bulk-action-bar.tsx`, and Download, expiry and "continues if you leave" to `components/bulk-action-status.tsx`, both in the Bulk module. Use `useBeforeUnloadPrompt` while an export runs (depends on T060, T061, T065)
 
 **Checkpoint**: check scenarios 7 to 11 in quickstart.md.
 
