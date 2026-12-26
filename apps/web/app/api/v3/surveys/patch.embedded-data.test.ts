@@ -215,12 +215,10 @@ describe("patchV3Survey", () => {
       { requestId: "req_1", organizationId: "org_1" }
     );
 
-    expect(prisma.language.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { workspaceId_code: { workspaceId, code: "de-DE" } },
-        create: { workspaceId, code: "de-DE", alias: null },
-      })
-    );
+    expect(prisma.language.createMany).toHaveBeenCalledWith({
+      data: expect.arrayContaining([{ workspaceId, code: "de-DE", alias: null }]),
+      skipDuplicates: true,
+    });
     expect(prisma.survey.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: currentSurvey.id, archivedAt: null, purgingAt: null },

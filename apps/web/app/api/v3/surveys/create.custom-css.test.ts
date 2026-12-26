@@ -1,8 +1,8 @@
 import {
-  type TLanguageUpsertArgs,
   WORKSPACE_FACTS,
   createBody,
   createdSurvey,
+  mockWorkspaceLanguages,
   rawCreateBody,
   workspaceId,
 } from "./__mocks__/create-setup";
@@ -37,15 +37,7 @@ describe("createV3Survey custom CSS (ENG-3641)", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(prisma.language.upsert).mockImplementation(((args: TLanguageUpsertArgs) =>
-      Promise.resolve({
-        id: `cllang${String(args.where.workspaceId_code?.code).toLowerCase().replaceAll("-", "")}`,
-        code: args.where.workspaceId_code?.code,
-        alias: null,
-        workspaceId,
-        createdAt: new Date("2026-04-21T10:00:00.000Z"),
-        updatedAt: new Date("2026-04-21T10:00:00.000Z"),
-      })) as unknown as typeof prisma.language.upsert);
+    mockWorkspaceLanguages();
     vi.mocked(createSurvey).mockResolvedValue(createdSurvey);
     vi.mocked(getExternalUrlsPermission).mockResolvedValue(true);
     vi.mocked(getActionClasses).mockResolvedValue([]);
@@ -93,7 +85,7 @@ describe("createV3Survey custom CSS (ENG-3641)", () => {
     await expect(creation).rejects.toThrow("Adding or editing custom CSS requires Formbricks Pro.");
     expect(processCustomCss).not.toHaveBeenCalled();
     expect(createSurvey).not.toHaveBeenCalled();
-    expect(prisma.language.upsert).not.toHaveBeenCalled();
+    expect(prisma.language.createMany).not.toHaveBeenCalled();
   });
 
   test("CSS the processor rejects fails the create before any write", async () => {

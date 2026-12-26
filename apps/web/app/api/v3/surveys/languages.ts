@@ -55,25 +55,17 @@ export async function ensureV3WorkspaceLanguages(
   const log = logger.withContext({ requestId, workspaceId });
 
   try {
-    const languages = await Promise.all(
-      languageRequests.map((languageRequest) =>
-        client.language.upsert({
-          where: {
-            workspaceId_code: {
-              workspaceId,
-              code: languageRequest.code,
-            },
-          },
-          update: {},
-          create: {
-            workspaceId,
-            code: languageRequest.code,
-            alias: null,
-          },
-          select: languageSelect,
-        })
-      )
-    );
+    const codes = languageRequests.map(({ code }) => code);
+    // Not an upsert: Prisma looks first and inserts after, so two writes that both need a new language
+    // collide on its unique key (bulk survey actions write several surveys of one workspace at once).
+    await client.language.createMany({
+      data: codes.map((code) => ({ workspaceId, code, alias: null })),
+      skipDuplicates: true,
+    });
+    const languages = await client.language.findMany({
+      where: { workspaceId, code: { in: codes } },
+      select: languageSelect,
+    });
     const languageByCode = new Map(languages.map((language) => [language.code.toLowerCase(), language]));
 
     return languageRequests.map((languageRequest) => {

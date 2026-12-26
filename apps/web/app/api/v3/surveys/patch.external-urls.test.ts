@@ -144,7 +144,7 @@ describe("patchV3Survey", () => {
 
       expect(prisma.survey.update).not.toHaveBeenCalled();
       // Runs before `ensureV3WorkspaceLanguages`: a rejected patch must not create a workspace language.
-      expect(prisma.language.upsert).not.toHaveBeenCalled();
+      expect(prisma.language.createMany).not.toHaveBeenCalled();
     });
 
     test("reports the refused name as a forbidden_identifier invalid param", async () => {

@@ -280,7 +280,7 @@ describe("createV3Survey", () => {
       }
     );
 
-    // A refused visibility must land before the language upserts; otherwise a 403/422 would still have
+    // A refused visibility must land before the languages are created; otherwise a 403/422 would still have
     // written language rows, and the caller would retry against a half-applied create.
     test.each([
       "SurveyCreationVisibilityNotEnabledError",
@@ -299,7 +299,7 @@ describe("createV3Survey", () => {
         )
       ).rejects.toBe(refusal);
 
-      expect(prisma.language.upsert).not.toHaveBeenCalled();
+      expect(prisma.language.createMany).not.toHaveBeenCalled();
       expect(createSurvey).not.toHaveBeenCalled();
     });
 
@@ -308,7 +308,7 @@ describe("createV3Survey", () => {
 
       await expect(createV3Survey(createBody, null, "req_cap", "org_1")).rejects.toThrow("limit");
       expect(assertWorkspaceSurveyLimit).toHaveBeenCalledWith(workspaceId);
-      expect(prisma.language.upsert).not.toHaveBeenCalled();
+      expect(prisma.language.createMany).not.toHaveBeenCalled();
       expect(createSurvey).not.toHaveBeenCalled();
     });
   });

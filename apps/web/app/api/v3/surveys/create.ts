@@ -350,7 +350,7 @@ export async function executeV3SurveyCreate(params: {
 
   // ENG-3282: who owns the survey and whether it starts restricted, decided by the principal and, on
   // create alone, its explicit `visibility` (ENG-7508). The creation facts are resolved before any
-  // write, as is the cap, and a refusal here lands before the language upserts: nothing is written.
+  // write, as is the cap, and a refusal here lands before the languages are created: nothing is written.
   const actor = getV3AuthorizationActor(authentication);
   const organizationId =
     actor?.type === "user"

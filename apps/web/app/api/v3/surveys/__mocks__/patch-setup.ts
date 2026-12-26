@@ -39,7 +39,8 @@ vi.mock("@/modules/core/rate-limit/helpers", () => ({ applyRateLimit: vi.fn() })
 vi.mock("@formbricks/database", () => {
   const mockPrisma = {
     language: {
-      upsert: vi.fn(),
+      createMany: vi.fn(),
+      findMany: vi.fn(),
     },
     survey: {
       findUnique: vi.fn(),
@@ -266,8 +267,25 @@ export const currentSurvey = {
   customHeadScriptsMode: null,
 } as unknown as TSurvey;
 
-export type TLanguageUpsertArgs = Parameters<typeof prisma.language.upsert>[0];
-export type TLanguageUpsertReturn = ReturnType<typeof prisma.language.upsert>;
+/** The languages a write asks for exist once it has created them. */
+export const mockWorkspaceLanguages = () => {
+  vi.mocked(prisma.language.findMany).mockImplementation(((
+    args: NonNullable<Parameters<typeof prisma.language.findMany>[0]>
+  ) => {
+    const codes = (args.where?.code as { in: string[] } | undefined)?.in ?? [];
+    return Promise.resolve(
+      codes.map((code) => ({
+        id:
+          code === "en-US" ? "cllangenus000000000000000" : `cllang${code.toLowerCase().replaceAll("-", "")}`,
+        code,
+        alias: null,
+        workspaceId: args.where?.workspaceId,
+        createdAt: new Date("2026-04-21T10:00:00.000Z"),
+        updatedAt: new Date("2026-04-21T10:00:00.000Z"),
+      }))
+    );
+  }) as unknown as typeof prisma.language.findMany);
+};
 type TSurveyUpdateArgs = Parameters<typeof prisma.survey.update>[0];
 export type TSurveyUpdateReturn = ReturnType<typeof prisma.survey.update>;
 
@@ -331,24 +349,7 @@ export const resetPatchMocks = () => {
   // The survey's segment sits in the workspace's own directory unless a test says otherwise.
   vi.mocked(getWorkspaceContactDirectoryId).mockResolvedValue("dir_1");
   vi.mocked(prisma.segment.findUnique).mockResolvedValue({ directoryId: "dir_1" } as never);
-  vi.mocked(prisma.language.upsert).mockImplementation((args: TLanguageUpsertArgs): TLanguageUpsertReturn => {
-    const workspaceIdCode = args.where.workspaceId_code;
-    if (!workspaceIdCode) {
-      throw new Error("Expected workspaceId_code upsert selector");
-    }
-
-    return Promise.resolve({
-      id:
-        workspaceIdCode.code === "en-US"
-          ? "cllangenus000000000000000"
-          : `cllang${workspaceIdCode.code.toLowerCase().replaceAll("-", "")}`,
-      code: workspaceIdCode.code,
-      alias: null,
-      workspaceId: workspaceIdCode.workspaceId,
-      createdAt: new Date("2026-04-21T10:00:00.000Z"),
-      updatedAt: new Date("2026-04-21T10:00:00.000Z"),
-    }) as TLanguageUpsertReturn;
-  });
+  mockWorkspaceLanguages();
   vi.mocked(prisma.survey.update).mockImplementation(
     (): TSurveyUpdateReturn => Promise.resolve({ id: currentSurvey.id }) as unknown as TSurveyUpdateReturn
   );
