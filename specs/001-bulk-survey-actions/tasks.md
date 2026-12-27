@@ -178,8 +178,8 @@ description: "Task list for bulk survey actions"
 
 ## Phase 7: Polish and release checks
 
-- [ ] T068 [P] Write integration tests in the Bulk module's `lib/cleanup.integration.test.ts`: deleting a workspace removes rows and export files, and deleting a user leaves the export unreachable until it expires
-- [ ] T069 [P] Describe bulk actions in `docs/surveys/manage-surveys.mdx`
+- [X] T068 [P] Write integration tests in the Bulk module's `lib/cleanup.integration.test.ts`: deleting a workspace removes rows and export files, and deleting a user leaves the export unreachable until it expires
+- [X] T069 [P] Describe bulk actions in `docs/surveys/manage-surveys.mdx`
 - [ ] T070 **Before merge**: run `pnpm i18n` and commit the generated files in `apps/web/locales/`, `apps/web/i18n.lock` and `packages/surveys/i18n.lock`. It has not run, because `LINGO_API_KEY` is missing here. Until it has, the new texts are English only and the `Translation Validation` check fails. If there is still no key, say so in the PR
 - [ ] T071 Measure each action on 100 surveys as quickstart.md describes, Delete also with many responses, and record the times in `specs/001-bulk-survey-actions/quickstart.md`. Reopen Decision 16 if one takes over 30 seconds
 - [ ] T072 Run all 16 scenarios in `specs/001-bulk-survey-actions/quickstart.md`, including keyboard, screen reader and audit record checks

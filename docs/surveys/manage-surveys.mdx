@@ -1,6 +1,6 @@
 ---
 title: "Manage Surveys"
-description: "Pause, close, reopen, duplicate, copy, archive, restore and delete surveys, and what each status means for respondents."
+description: "Pause, close, reopen, duplicate, copy, archive, restore and delete surveys, one by one or together, and what each status means for respondents."
 icon: "list-check"
 ---
 
@@ -75,3 +75,23 @@ A survey that was active when you archived it comes back paused. Click **Resume 
 **Delete** removes the survey and all its responses at once, with uploaded files, survey invites and the Feedback Records made from the responses. This can't be undone, so archive the survey if you are not sure.
 
 You can't delete a survey that creatives still open. Formbricks lists the creatives to delete first.
+
+## Change several surveys at once
+
+Tick the surveys in the survey list, up to 100 at a time. The buttons above the list then **Pause**, **Close**, **Export**, **Archive** or **Delete** all of them. Each action has the same effect as in a survey's own menu.
+
+Before anything changes, Formbricks tells you how many surveys are affected and which are skipped, for example a draft that can't be paused. To delete, you type the number of surveys. An export starts as soon as you pick the format.
+
+- You can leave the page while an action runs. The result stays in the survey list until you dismiss it.
+- You can run one action at a time in each workspace.
+- If a survey can't be changed, the others still are. The result names that survey and the reason.
+
+### Export several surveys
+
+**Export** makes one ZIP file with a file per survey, as [Formbricks files or Excel files](/surveys/import-export/overview). It contains the surveys, not their responses. With **Read** access, this is the only action you can use.
+
+Click **Download** in the survey list when the file is ready. If you left the page before that, you also get an email with a link. Only you can download the file. It is deleted after 24 hours, and until then it still contains surveys you have deleted since.
+
+<Note>
+  On a self-hosted instance, exporting several surveys needs [file storage](/self-hosting/configuration/file-uploads), and the email needs [SMTP](/self-hosting/configuration/smtp).
+</Note>
