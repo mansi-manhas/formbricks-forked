@@ -56,8 +56,32 @@ This fork already has failing tests. Compare with `before-test-failure-baseline.
 | 15  | Repeat 1 with only the keyboard, then with a screen reader                          | Everything is reachable, and the number selected and the result are announced    | FR-006                 |
 | 16  | With audit logging on, compare the records of 1 and 6 with the row menu's           | One record per changed survey, with the right user                               | FR-011                 |
 
+Checked on 2026-12-26 and 2026-12-27 in Chromium, against the development server. All pass, with these limits:
+
+- **5 and 6**: no licence key, so the confirmations could not show retention exemptions or creatives. The result of 6
+  does name the creative.
+- **7**: the Formbricks files were imported. Excel files are for reading only.
+- **15**: checked with the keyboard, and by reading what the page announces. No screen reader was used. After
+  confirming or dismissing, focus returns to the top of the page.
+- **16**: audit logging needs a licence key, so only the integration tests cover it.
+
 ## Timing (SC-003)
 
 Run each action on 100 surveys and note the time from confirming to the result. The goal is under 30 seconds.
 Test Delete also with surveys that have many responses, and record the result: it is the one most likely to
 miss the goal.
+
+Measured on 2026-12-27 in the browser, on a development server with 2 cores and 8 GB of memory. A production build
+should be faster. The surveys were copies of the seeded "Kitchen Sink Survey".
+
+| Action on 100 surveys                         | From confirming to the result | Of that, the worker |
+| --------------------------------------------- | ----------------------------- | ------------------- |
+| Pause                                         | 14.8 s                        | 12.5 s              |
+| Close                                         | 11.6 s                        | 9.9 s               |
+| Export, Formbricks files                      | 8.2 s                         | 5.5 s               |
+| Export, Excel files                           | 8.6 s                         | 6.5 s               |
+| Archive                                       | 7.6 s                         | 4.9 s               |
+| Delete, without responses                     | 18.5 s                        | 15.7 s              |
+| Delete, 1,000 responses each (100,000 in all) | 20.9 s                        | 18.7 s              |
+
+All meet the goal, so Decision 16 stands.

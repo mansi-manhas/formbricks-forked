@@ -181,12 +181,12 @@ description: "Task list for bulk survey actions"
 - [X] T068 [P] Write integration tests in the Bulk module's `lib/cleanup.integration.test.ts`: deleting a workspace removes rows and export files, and deleting a user leaves the export unreachable until it expires
 - [X] T069 [P] Describe bulk actions in `docs/surveys/manage-surveys.mdx`
 - [ ] T070 **Before merge**: run `pnpm i18n` and commit the generated files in `apps/web/locales/`, `apps/web/i18n.lock` and `packages/surveys/i18n.lock`. It has not run, because `LINGO_API_KEY` is missing here. Until it has, the new texts are English only and the `Translation Validation` check fails. If there is still no key, say so in the PR
-- [ ] T071 Measure each action on 100 surveys as quickstart.md describes, Delete also with many responses, and record the times in `specs/001-bulk-survey-actions/quickstart.md`. Reopen Decision 16 if one takes over 30 seconds
-- [ ] T072 Run all 16 scenarios in `specs/001-bulk-survey-actions/quickstart.md`, including keyboard, screen reader and audit record checks
+- [X] T071 Measure each action on 100 surveys as quickstart.md describes, Delete also with many responses, and record the times in `specs/001-bulk-survey-actions/quickstart.md`. Reopen Decision 16 if one takes over 30 seconds
+- [X] T072 Run all 16 scenarios in `specs/001-bulk-survey-actions/quickstart.md`, including keyboard, screen reader and audit record checks
 - [ ] T073 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:integration` in `apps/web`, and compare with `before-test-failure-baseline.txt`
 - [ ] T074 Review the branch with the `code-review` skill against `CODING_STANDARDS.md`, then prepare the PR with the `pr` skill, naming the accepted 24-hour export exception from plan.md
 - [ ] T075 **Before merge**: apply `packages/database/migration/20261225120000_add_survey_bulk_actions/` with `pnpm db:migrate:dev` in every environment that does not have it. The original local database has it already. That database also holds leftover users, workspaces and surveys from the Playwright runs: delete them, or reset it
-- [ ] T076 Check in a browser what has not been seen there: bulk Close and Archive from start to finish, and, with a licence key, the creatives and retention exemption warnings in the confirmations
+- [X] T076 Check in a browser what has not been seen there: bulk Close and Archive from start to finish, and, with a licence key, the creatives and retention exemption warnings in the confirmations. Done, except for the two warnings: Mansi decided to leave out the licence key
 
 ---
 
