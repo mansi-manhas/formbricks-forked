@@ -3,13 +3,16 @@
 Notes for whoever continues this feature without the original conversation, a cloud session included.
 [tasks.md](./tasks.md) says what is done. This file holds what the other documents do not say.
 
-## Where it stands (2026-12-26)
+## Where it stands (2026-12-27)
 
-- T001 to T067 are done: bulk Pause, Close, Archive, Delete and Export work from the Survey list.
-- Phase 7 has not been started. T070, T075 and T076 must not be missed before merging.
-- For Phase 6, typecheck, the affected unit tests and the module's 46 integration tests passed. Type-aware lint passed
-  on every changed file, but not on the whole repository: that run did not finish on a machine with 8 GB of memory.
-- Quickstart scenarios 7 to 11 were checked in a browser, with the bundled RustFS and MailHog.
+- Every task but T075 is done. The feature works from the Survey list, and its texts are translated.
+- Typecheck passes. Of about 45,000 unit tests one failed, a SAML timing test that passes on its own. All 3,220
+  integration tests pass or are skipped, with the setup below.
+- What is left is outside this container: run `pnpm db:migrate:dev` in every other environment, and clear or reset the
+  original local database (T075).
+- No pull request has been opened. Its text is in [pull-request.md](./pull-request.md).
+- `pnpm turbo run lint:code` still has not finished on a machine with 8 GB of memory. Type-aware lint passed on every
+  changed file.
 
 ## Start in a fresh container
 
@@ -20,8 +23,8 @@ Notes for whoever continues this feature without the original conversation, a cl
    echo '{ "feature_directory": "specs/001-bulk-survey-actions" }' > .specify/feature.json
    ```
 
-3. Run `pnpm db:migrate:dev`: the database needs `20261225120000_add_survey_bulk_actions`.
-4. Continue with `/speckit-implement`, from T068.
+3. Run `pnpm db:migrate:dev`: the database needs `20261225120000_add_survey_bulk_actions` and
+   `20261227120000_add_survey_bulk_action_finished_at_index`.
 
 ## Run the integration tests
 
@@ -42,7 +45,15 @@ export TEST_DB_CONTAINER=formbricks-forked-postgres-1 TEST_REDIS_CONTAINER=formb
 docker rm -f bulk-actions-test-spicedb
 ```
 
-A run takes under a minute. New runner tests start from `lib/runner-fixture.ts`, which runs whole actions against
+A run takes under a minute. The whole suite takes about 45 minutes. Two things make 11 of its tests fail locally, and
+neither comes from this feature:
+
+- `PASSWORD_RESET_DISABLED=1` in `.env`: export `PASSWORD_RESET_DISABLED=0` for the run.
+- The test database is copied from the dev one, which changes the order in which a deleted organization's data goes.
+  CI builds it from the migrations. To do the same, create `formbricks_ba_test`, run `db:migrate:deploy` on it, apply
+  `apps/web/integration/ba-test-schema-shape.sql` and export `TEST_DB_PROVISIONED=1`.
+
+New runner tests start from `lib/runner-fixture.ts`, which runs whole actions against
 the real services. Its surveys need `blocks`: a status change of an empty survey is refused with 422.
 
 ## Run the browser tests
@@ -58,6 +69,9 @@ pnpm exec playwright test survey-archive --project=chromium --workers=1
 the 5 seconds an assertion waits. The first runs then fail one step further each time: on "Survey archived",
 "Survey restored", the confirmation closing, or the result disappearing after Dismiss. Run the file again until
 every route has been compiled (it took four runs here). A failure that stays at the same step is a real one.
+
+**The login page reloads for ever.** The dev cache is older than the translation files, for example after a pull. Stop
+the app, delete `apps/web/.next/dev` and start it again.
 
 A click before the page is interactive is lost. Use `clickUntilVisible` for the first click after a page load.
 
@@ -92,7 +106,7 @@ A click before the page is interactive is lost. Use `clickUntilVisible` for the 
 - `lib/run-export.ts` makes the file, and `lib/complete-export.ts` starts, finishes or fails the export around it. An
   export that is retried, resumed or handed over starts from its first survey, because a half-made zip cannot go on.
 - Audit records are held back until the file is stored, so a retry does not record a survey twice.
-- A survey that would take the file over 500 MB is left out and fails as `unexpected`.
+- A survey that would take the file over 500 MB is left out and fails as `unexpected`. The log names the limit.
 - To test it end to end, set these in `.env`. They are the bundled RustFS's, from `docker-compose.dev.yml`:
 
   ```bash
@@ -107,3 +121,21 @@ A click before the page is interactive is lost. Use `clickUntilVisible` for the 
 - Emails arrive in MailHog, at `http://localhost:8025`.
 - With 8 GB of memory, add swap and stop `hub`, `hub-worker` and `cube` first. Without that the typecheck is killed, and
   the dev server restarts in the middle of requests.
+
+## Decided in the code review
+
+- **Errors.** A survey whose change threw, or answered 500 or higher, stays `running` and the job's next attempt tries
+  it again. Only the last attempt records `unexpected`.
+- **Waiting actions.** A `queued` action that no worker has started is queued again under the same dispatch number, so
+  it keeps its place. It is given up after 24 hours. Only a worker that went silent uses up one of the 3 dispatches.
+- **Empty workspace.** The Survey list keeps its table, not the empty state, while there is a result or download to show.
+
+Known gaps, accepted for now:
+
+- The 500 MB limit shows the reader the general "unexpected" text. A text of its own needs new translations.
+- Without file storage, Export can still be clicked, and then shows an error. Whether to grey it out is undecided.
+- A survey that someone else deleted during the action is listed as "Unavailable survey".
+- The warning about leaving during an export shows on the Survey list only.
+- The creatives and retention warnings have only been tested with mocked licences, not seen on screen.
+- Nobody has watched a new user try this (SC-005), and no real screen reader was used.
+- There is no query-count test. An action is limited to 100 surveys and runs in the background.

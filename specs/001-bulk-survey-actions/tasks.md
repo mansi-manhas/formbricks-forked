@@ -168,9 +168,9 @@ description: "Task list for bulk survey actions"
 - [x] T062 [P] [US4] Add `survey-bulk-export-ready-email.tsx` and `survey-bulk-export-failed-email.tsx` to `packages/email/emails/survey/`, and wire them in `packages/email/src/` (`index.ts`, `lib/render.ts`, `lib/example-data.ts`, `lib/render.test.ts`)
 - [x] T063 [US4] Implement `lib/notify-requester.ts` in the Bulk module, claiming `SurveyBulkAction.notifiedAt` (data-model.md) before sending. Add the senders to `apps/web/modules/email/index.tsx`, mock them in `apps/web/integration/setup.ts`, and register the handler in `apps/web/lib/jobs/recurring-registrations.ts` (depends on T056, T062)
 - [x] T064 [US4] Extend the Bulk module's `lib/reconcile-bulk-actions.ts` and its integration test: delete expired and leftover files, and send lost emails (depends on T059, T063)
-- [X] T065 [P] [US4] Add the Export, download page and email texts to `apps/web/locales/en-US.json`
-- [X] T066 [US4] Build the emailed page in `apps/web/app/(app)/survey-exports/[bulkActionId]/page.tsx`, following `attachment-exports`: sign-in redirect, requester only, download on click, expired state (depends on T061, T065)
-- [X] T067 [US4] Add the Export menu to `components/bulk-action-bar.tsx`, and Download, expiry and "continues if you leave" to `components/bulk-action-status.tsx`, both in the Bulk module. Use `useBeforeUnloadPrompt` while an export runs (depends on T060, T061, T065)
+- [x] T065 [P] [US4] Add the Export, download page and email texts to `apps/web/locales/en-US.json`
+- [x] T066 [US4] Build the emailed page in `apps/web/app/(app)/survey-exports/[bulkActionId]/page.tsx`, following `attachment-exports`: sign-in redirect, requester only, download on click, expired state (depends on T061, T065)
+- [x] T067 [US4] Add the Export menu to `components/bulk-action-bar.tsx`, and Download, expiry and "continues if you leave" to `components/bulk-action-status.tsx`, both in the Bulk module. Use `useBeforeUnloadPrompt` while an export runs (depends on T060, T061, T065)
 
 **Checkpoint**: check scenarios 7 to 11 in quickstart.md.
 
@@ -178,15 +178,15 @@ description: "Task list for bulk survey actions"
 
 ## Phase 7: Polish and release checks
 
-- [X] T068 [P] Write integration tests in the Bulk module's `lib/cleanup.integration.test.ts`: deleting a workspace removes rows and export files, and deleting a user leaves the export unreachable until it expires
-- [X] T069 [P] Describe bulk actions in `docs/surveys/manage-surveys.mdx`
-- [X] T070 Run `pnpm i18n` and commit the generated files in `apps/web/locales/` and `apps/web/i18n.lock`. Done by Mansi on 2026-12-27
-- [X] T071 Measure each action on 100 surveys as quickstart.md describes, Delete also with many responses, and record the times in `specs/001-bulk-survey-actions/quickstart.md`. Reopen Decision 16 if one takes over 30 seconds
-- [X] T072 Run all 16 scenarios in `specs/001-bulk-survey-actions/quickstart.md`, including keyboard, screen reader and audit record checks
-- [ ] T073 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:integration` in `apps/web`, and compare with `before-test-failure-baseline.txt`
-- [ ] T074 Review the branch with the `code-review` skill against `CODING_STANDARDS.md`, then prepare the PR with the `pr` skill, naming the accepted 24-hour export exception from plan.md
-- [ ] T075 **Before merge**: apply `packages/database/migration/20261225120000_add_survey_bulk_actions/` with `pnpm db:migrate:dev` in every environment that does not have it. The original local database has it already. That database also holds leftover users, workspaces and surveys from the Playwright runs: delete them, or reset it
-- [X] T076 Check in a browser what has not been seen there: bulk Close and Archive from start to finish, and, with a licence key, the creatives and retention exemption warnings in the confirmations. Done, except for the two warnings: Mansi decided to leave out the licence key
+- [x] T068 [P] Write integration tests in the Bulk module's `lib/cleanup.integration.test.ts`: deleting a workspace removes rows and export files, and deleting a user leaves the export unreachable until it expires
+- [x] T069 [P] Describe bulk actions in `docs/surveys/manage-surveys.mdx`
+- [x] T070 Run `pnpm i18n` and commit the generated files in `apps/web/locales/` and `apps/web/i18n.lock`. Done by Mansi on 2026-12-27
+- [x] T071 Measure each action on 100 surveys as quickstart.md describes, Delete also with many responses, and record the times in `specs/001-bulk-survey-actions/quickstart.md`. Reopen Decision 16 if one takes over 30 seconds
+- [x] T072 Run all 16 scenarios in `specs/001-bulk-survey-actions/quickstart.md`, including keyboard, screen reader and audit record checks
+- [x] T073 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:integration` in `apps/web`, and compare with `before-test-failure-baseline.txt`
+- [x] T074 Review the branch with the `code-review` skill against `CODING_STANDARDS.md`, then prepare the PR with the `pr` skill, naming the accepted 24-hour export exception from plan.md
+- [ ] T075 **Before merge**: apply `packages/database/migration/20261225120000_add_survey_bulk_actions/` and `20261227120000_add_survey_bulk_action_finished_at_index/` with `pnpm db:migrate:dev` in every environment that does not have it. The original local database has it already. That database also holds leftover users, workspaces and surveys from the Playwright runs: delete them, or reset it
+- [x] T076 Check in a browser what has not been seen there: bulk Close and Archive from start to finish, and, with a licence key, the creatives and retention exemption warnings in the confirmations. Done, except for the two warnings: Mansi decided to leave out the licence key
 
 ---
 
