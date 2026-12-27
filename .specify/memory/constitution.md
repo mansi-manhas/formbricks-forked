@@ -81,6 +81,8 @@ These apply only when a change touches the area:
 - **Plan:** read the standards that
   [Coding Standards in AGENTS.md](../../AGENTS.md#coding-standards) names for planning, and the
   [ADRs](../../docs/adr/) for the area.
+- **Split:** plans and task lists MUST follow
+  [Splitting a feature into pull requests](../../docs/agents/pull-requests.md#splitting-a-feature-into-pull-requests).
 - **Build and check:** use the commands in
   [Build, Test & Development Commands](../../AGENTS.md#build-test--development-commands).
 - **Review:** changes are held to [The Review Gate](../../CODING_STANDARDS.md#the-review-gate) and
@@ -102,4 +104,4 @@ These apply only when a change touches the area:
   linked sources. Code review applies them through
   [The Review Gate](../../CODING_STANDARDS.md#the-review-gate).
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
+**Version**: 1.1.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-27

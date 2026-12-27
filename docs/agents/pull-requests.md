@@ -2,6 +2,10 @@
 
 Read before committing or reviewing a pull request.
 
+## Splitting a feature into pull requests
+
+One user story is one PR. Every plan lists its PRs, and each PR's tasks end with "STOP: open PR".
+
 ## Commits
 
 Use Conventional Commits (`fix:`, `chore:`, `feat:`), keep commits scoped, and run the relevant checks.
