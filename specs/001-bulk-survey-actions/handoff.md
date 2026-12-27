@@ -129,11 +129,11 @@ A click before the page is interactive is lost. Use `clickUntilVisible` for the 
 - **Waiting actions.** A `queued` action that no worker has started is queued again under the same dispatch number, so
   it keeps its place. It is given up after 24 hours. Only a worker that went silent uses up one of the 3 dispatches.
 - **Empty workspace.** The Survey list keeps its table, not the empty state, while there is a result or download to show.
+- **No file storage.** Export is greyed out, with the existing text "File storage not set up".
 
 Known gaps, accepted for now:
 
 - The 500 MB limit shows the reader the general "unexpected" text. A text of its own needs new translations.
-- Without file storage, Export can still be clicked, and then shows an error. Whether to grey it out is undecided.
 - A survey that someone else deleted during the action is listed as "Unavailable survey".
 - The warning about leaving during an export shows on the Survey list only.
 - The creatives and retention warnings have only been tested with mocked licences, not seen on screen.

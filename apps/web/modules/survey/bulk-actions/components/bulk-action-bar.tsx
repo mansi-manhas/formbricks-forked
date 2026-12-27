@@ -21,7 +21,11 @@ import {
   type TBulkActionSelectedSurvey,
   planBulkAction,
 } from "@/modules/survey/bulk-actions/lib/eligibility";
-import { type TSurveyBulkChange, getUnavailableText } from "@/modules/survey/bulk-actions/lib/texts";
+import {
+  type TSurveyBulkChange,
+  getExportUnavailableText,
+  getUnavailableText,
+} from "@/modules/survey/bulk-actions/lib/texts";
 import type { TSurveyExportFormat } from "@/modules/survey/export/lib/formats";
 import { Button } from "@/modules/ui/components/button";
 import {
@@ -39,6 +43,7 @@ interface BulkActionBarProps {
   workspaceId: string;
   surveys: TBulkActionSelectedSurvey[];
   isRunning: boolean;
+  isStorageConfigured: boolean;
   start: ReturnType<typeof useBulkActions>["start"];
   onClear: () => void;
 }
@@ -118,6 +123,7 @@ export const BulkActionBar = ({
   workspaceId,
   surveys,
   isRunning,
+  isStorageConfigured,
   start,
   onClear,
 }: Readonly<BulkActionBarProps>) => {
@@ -189,7 +195,11 @@ export const BulkActionBar = ({
         {t("common.clear_selection")}
       </Button>
       {statusChanges.map(renderButton)}
-      <BulkExportMenu unavailableText={runningText} isStarting={start.isPending} onExport={handleExport} />
+      <BulkExportMenu
+        unavailableText={getExportUnavailableText({ isStorageConfigured, isRunning }, t)}
+        isStarting={start.isPending}
+        onExport={handleExport}
+      />
       {removals.map(renderButton)}
       {surveys.length >= MAX_BULK_ACTION_SURVEYS && (
         <span className="text-sm text-slate-500">

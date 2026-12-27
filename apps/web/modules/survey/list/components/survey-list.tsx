@@ -77,6 +77,8 @@ interface SurveysListProps {
   /** ENG-3395: the server-side restricted-surveys gate — see `TSurveyVisibilityUiGate`. */
   surveyVisibilityGate: TSurveyVisibilityUiGate;
   currentUserId: string;
+  /** Without file storage, a bulk export has nowhere to put its file. */
+  isStorageConfigured: boolean;
 }
 
 type NewSurveyMenuProps = {
@@ -195,6 +197,7 @@ export const SurveysList = ({
   aiUnavailableReason,
   showFeaturedTemplates = false,
   surveyVisibilityGate,
+  isStorageConfigured,
 }: Readonly<SurveysListProps>) => {
   const { t } = useTranslation();
   // Set when a visibility request answers `visibility_not_enabled`: changing visibility was switched off
@@ -455,6 +458,7 @@ export const SurveysList = ({
                   workspaceId={workspace.id}
                   surveys={selectedSurveys}
                   isRunning={bulkActions.isRunning}
+                  isStorageConfigured={isStorageConfigured}
                   start={bulkActions.start}
                   onClear={selection.clear}
                 />

@@ -4,6 +4,15 @@ import type { TSurveyBulkActionIssue, TSurveyBulkActionKind, TSurveyBulkActionSk
 /** The actions that change surveys, and so are confirmed first. */
 export type TSurveyBulkChange = Exclude<TSurveyBulkActionKind, "export">;
 
+/** Why Export cannot be used now. Missing file storage comes first: waiting won't fix it. */
+export const getExportUnavailableText = (
+  { isStorageConfigured, isRunning }: { isStorageConfigured: boolean; isRunning: boolean },
+  t: TFunction
+): string | null => {
+  if (!isStorageConfigured) return t("common.file_storage_not_set_up");
+  return isRunning ? t("workspace.surveys.bulk_actions.unavailable_running") : null;
+};
+
 export const getRunningText = (action: TSurveyBulkActionKind, done: number, total: number, t: TFunction) => {
   switch (action) {
     case "pause":
