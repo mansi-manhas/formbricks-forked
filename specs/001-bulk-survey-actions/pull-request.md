@@ -19,9 +19,9 @@ Survey list ─ POST survey-bulk-actions ─> SurveyBulkAction ─> background j
 
 ## Where to look
 
-- [process-bulk-action.ts](https://github.com/mansi-manhas/formbricks-forked/blob/59bb45819/apps/web/modules/survey/bulk-actions/lib/process-bulk-action.ts): retry, takeover, one outcome per survey
-- [reconcile-bulk-actions.ts](https://github.com/mansi-manhas/formbricks-forked/blob/59bb45819/apps/web/modules/survey/bulk-actions/lib/reconcile-bulk-actions.ts): lost and waiting actions
-- [run-export.ts](https://github.com/mansi-manhas/formbricks-forked/blob/59bb45819/apps/web/modules/survey/bulk-actions/lib/run-export.ts): streaming the zip to storage
+- [process-bulk-action.ts](https://github.com/mansi-manhas/formbricks-forked/blob/184e72e16/apps/web/modules/survey/bulk-actions/lib/process-bulk-action.ts): retry, takeover, one outcome per survey
+- [reconcile-bulk-actions.ts](https://github.com/mansi-manhas/formbricks-forked/blob/184e72e16/apps/web/modules/survey/bulk-actions/lib/reconcile-bulk-actions.ts): lost and waiting actions
+- [run-export.ts](https://github.com/mansi-manhas/formbricks-forked/blob/184e72e16/apps/web/modules/survey/bulk-actions/lib/run-export.ts): streaming the zip to storage
 
 ## Merge danger
 
@@ -54,8 +54,22 @@ Rerun: `cd apps/web && pnpm test:integration bulk-actions/lib/` (setup in `specs
 | Worker stopped midway         | integration, manual | All 100 finish after a restart                     |
 | Errors that pass              | integration         | Survey succeeds on the second attempt              |
 | Every survey deleted          | manual              | Result stays until dismissed, then the empty state |
+| No file storage               | unit, manual        | Export is greyed out and says why                  |
 
-Before/after screenshots: to add when the PR is opened.
+| Surface     | Before                                                                                                                                                                               | After                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Survey list | ![Survey list without a way to select surveys](https://raw.githubusercontent.com/mansi-manhas/formbricks-forked/a9e41976ccd95041d57d45cc6590019f8952b773/.pr-assets/list-before.png) | ![Three surveys selected, with the actions above the list](https://raw.githubusercontent.com/mansi-manhas/formbricks-forked/a9e41976ccd95041d57d45cc6590019f8952b773/.pr-assets/list-after.png) |
+
+<details>
+<summary>New states: confirmation, result, no file storage</summary>
+
+![Confirmation before archiving three surveys](https://raw.githubusercontent.com/mansi-manhas/formbricks-forked/a9e41976ccd95041d57d45cc6590019f8952b773/.pr-assets/confirm-after.png)
+
+![Result above the list after archiving three surveys](https://raw.githubusercontent.com/mansi-manhas/formbricks-forked/a9e41976ccd95041d57d45cc6590019f8952b773/.pr-assets/result-after.png)
+
+![Export greyed out, with the tooltip File storage not set up](https://raw.githubusercontent.com/mansi-manhas/formbricks-forked/a9e41976ccd95041d57d45cc6590019f8952b773/.pr-assets/no-storage-after.png)
+
+</details>
 
 **Open gaps**
 

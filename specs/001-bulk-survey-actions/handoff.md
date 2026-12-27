@@ -10,7 +10,7 @@ Notes for whoever continues this feature without the original conversation, a cl
   integration tests pass or are skipped, with the setup below.
 - What is left is outside this container: run `pnpm db:migrate:dev` in every other environment, and clear or reset the
   original local database (T075).
-- No pull request has been opened. Its text is in [pull-request.md](./pull-request.md).
+- The pull request is open in the fork. Its text is in [pull-request.md](./pull-request.md).
 - `pnpm turbo run lint:code` still has not finished on a machine with 8 GB of memory. Type-aware lint passed on every
   changed file.
 
