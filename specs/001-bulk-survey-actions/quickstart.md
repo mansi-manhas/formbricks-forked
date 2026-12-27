@@ -60,7 +60,7 @@ Checked on 2026-12-26 and 2026-12-27 in Chromium, against the development server
 
 - **5 and 6**: no licence key, so the confirmations could not show retention exemptions or creatives. The result of 6
   does name the creative.
-- **7**: the Formbricks files were imported. Excel files are for reading only.
+- **7**: the Formbricks files were imported. The Excel files were opened by a test, not imported.
 - **15**: checked with the keyboard, and by reading what the page announces. No screen reader was used. After
   confirming or dismissing, focus returns to the top of the page.
 - **16**: audit logging needs a licence key, so only the integration tests cover it.
