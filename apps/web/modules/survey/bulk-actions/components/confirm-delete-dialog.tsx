@@ -64,7 +64,8 @@ export const ConfirmDeleteDialog = ({
       buttonText={t("workspace.surveys.bulk_actions.confirm_delete", { count })}
       buttonVariant="destructive"
       isButtonDisabled={!isDeleteConfirmed(typed, count)}
-      buttonLoading={isStarting}
+      // Not before the affected creatives and exemptions are on screen, or known to be missing.
+      buttonLoading={isStarting || preview.isPending}
       onConfirm={onConfirm}
     />
   );

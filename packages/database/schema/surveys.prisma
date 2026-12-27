@@ -384,6 +384,7 @@ model SurveyBulkAction {
   @@index([requestedById])
   @@index([status, heartbeatAt])
   @@index([expiresAt])
+  @@index([finishedAt])
   @@index([dismissedAt])
 }
 

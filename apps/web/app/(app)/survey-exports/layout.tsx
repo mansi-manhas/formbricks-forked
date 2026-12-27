@@ -1,11 +1,8 @@
-"use client";
+import { type ReactNode } from "react";
+import { AttachmentExportsQueryClientProvider } from "../attachment-exports/query-client-provider";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-
-const SurveyExportsLayout = ({ children }: { readonly children: ReactNode }) => {
-  const [queryClient] = useState(() => new QueryClient());
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-};
+const SurveyExportsLayout = ({ children }: { readonly children: ReactNode }) => (
+  <AttachmentExportsQueryClientProvider>{children}</AttachmentExportsQueryClientProvider>
+);
 
 export default SurveyExportsLayout;

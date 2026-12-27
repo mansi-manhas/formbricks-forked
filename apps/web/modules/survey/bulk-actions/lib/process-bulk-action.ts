@@ -27,6 +27,9 @@ import {
  * others, and a worker that takes over after a crash or a deploy goes on with the surveys that are left. An
  * export makes one file, so there it starts over.
  *
+ * A survey whose change threw stays started, and the job's next attempt tries it again. Only the last attempt
+ * settles it as failed.
+ *
  * Every write names the dispatch it belongs to, so a worker the reconcile job has replaced writes nothing.
  */
 
@@ -190,6 +193,7 @@ export const createBulkActionProcessor =
       });
 
       let left = items.length;
+      const retryCauses: Error[] = [];
       await mapWithConcurrency(items, BULK_ACTION_ITEM_CONCURRENCY, async ({ id, surveyId, outcome }) => {
         if (isReplaced || context.isStopping?.()) return;
         if (!(await writeItem(id, { outcome: "running" }))) return;
@@ -206,6 +210,10 @@ export const createBulkActionProcessor =
             { ...logContext, surveyId, err: loggableError(error) },
             "Bulk survey action item failed"
           );
+          if (context.attempt < context.maxAttempts) {
+            retryCauses.push(error instanceof Error ? error : new Error(String(error)));
+            return;
+          }
           result = { outcome: "failed", reason: "unexpected" };
         }
 
@@ -217,6 +225,7 @@ export const createBulkActionProcessor =
         logger.info(logContext, "Bulk survey action was taken over by another worker; stopping");
         return;
       }
+      if (retryCauses[0]) throw retryCauses[0];
       if (left > 0) return putJobBackFirst();
       await completeAction(data, exportFile);
     } catch (error) {

@@ -1,27 +1,18 @@
+import { getReportingTimeZone } from "@/lib/date-ranges";
 import { formatDateTimeForDisplay } from "@/lib/utils/datetime";
 
-/** The file lives for a day, so the reader needs the hour, and the time zone it is in. */
+/** The file lives for a day, so the reader needs the hour, and the organization's time zone it is in. */
 export const formatExportExpiry = (
   expiresAt: Date,
   locale: string,
-  displayTimeZone: string | null
-): string => {
-  const options = {
+  displayTimeZone: string | null | undefined
+): string =>
+  formatDateTimeForDisplay(expiresAt, locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     timeZoneName: "short",
-  } as const;
-  try {
-    return formatDateTimeForDisplay(expiresAt, locale, {
-      ...options,
-      timeZone: displayTimeZone ?? "UTC",
-    });
-  } catch (error) {
-    // An unknown zone name.
-    if (!(error instanceof RangeError)) throw error;
-    return formatDateTimeForDisplay(expiresAt, locale, { ...options, timeZone: "UTC" });
-  }
-};
+    timeZone: getReportingTimeZone(displayTimeZone),
+  });

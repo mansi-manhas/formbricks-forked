@@ -258,6 +258,7 @@ describe("@formbricks/jobs queue helpers", () => {
     expect(queueNamesOf(mockQueueAdd)).toEqual([SURVEY_BULK_ACTIONS_QUEUE_NAME]);
     expect(mockQueueAdd).toHaveBeenCalledWith(JOB_NAMES.surveyBulkAction, data, {
       jobId: "cm8cmpnjj000108jfdr9blk01-1",
+      removeOnFail: true,
     });
   });
 

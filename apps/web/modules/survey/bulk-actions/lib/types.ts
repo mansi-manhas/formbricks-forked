@@ -7,6 +7,9 @@ export type TSurveyBulkActionStatus = "queued" | "running" | "completed" | "fail
 
 export const BULK_ACTION_ACTIVE_STATUSES = ["queued", "running"] as const satisfies TSurveyBulkActionStatus[];
 
+export const isBulkActionActive = (status: TSurveyBulkActionStatus): boolean =>
+  BULK_ACTION_ACTIVE_STATUSES.some((active) => active === status);
+
 export type TSurveyBulkActionOutcome = "pending" | "running" | "succeeded" | "skipped" | "failed";
 
 export const ZSurveyBulkActionSkipReason = z.enum(["not_applicable", "already_archived", "read_only"]);

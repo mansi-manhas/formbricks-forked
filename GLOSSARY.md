@@ -261,6 +261,8 @@ programming or UI concepts, and no implementation details.
 
 ## Survey import and export
 
+**Bulk action** — One change (Pause, Close, Archive, Delete) or one Export applied to several surveys selected in the survey list, run in the background. Each survey ends as done, skipped or failed on its own. _Avoid_: batch, mass action
+
 **Formbricks file** — A survey's content saved as a file (`.formbricks.json`) that imports into any workspace, organization or instance. It carries the survey's structure and logic, not its styling or settings. _Avoid_: JSON export, survey JSON.
 
 **Match** — The survey an import offers to update: the survey a Formbricks file or an Excel export was exported from, when it is in the current workspace, not archived, and one the importing user can edit. Only a match offers Update; anything else becomes a new survey.

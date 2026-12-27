@@ -54,6 +54,8 @@ const toItemResult = async (
   response: Response
 ): Promise<TSurveyBulkActionItemResult> => {
   if (response.ok) return { outcome: "succeeded" };
+  // A server fault may pass, so it goes to the job's retry.
+  if (response.status >= 500) throw new Error(`Survey operation answered ${response.status.toString()}`);
   if (response.status === 403) return { outcome: "failed", reason: await explainForbidden(item) };
   if (response.status === 409) {
     const problem: unknown = await response.json();

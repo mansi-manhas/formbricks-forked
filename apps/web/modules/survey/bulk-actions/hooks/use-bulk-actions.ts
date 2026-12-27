@@ -9,17 +9,16 @@ import {
 } from "@/modules/survey/bulk-actions/lib/api-client";
 import { bulkActionKeys } from "@/modules/survey/bulk-actions/lib/query";
 import {
-  BULK_ACTION_ACTIVE_STATUSES,
   type TSurveyBulkAction,
   type TSurveyBulkActionIssue,
+  isBulkActionActive,
 } from "@/modules/survey/bulk-actions/lib/types";
 import { surveyKeys } from "@/modules/survey/list/lib/query";
 
 const POLL_INTERVAL_MS = 1000;
 const NO_ACTIONS: TSurveyBulkAction[] = [];
 
-const isActive = ({ status }: TSurveyBulkAction): boolean =>
-  BULK_ACTION_ACTIVE_STATUSES.some((active) => active === status);
+const isActive = ({ status }: TSurveyBulkAction): boolean => isBulkActionActive(status);
 
 /**
  * The user's bulk actions in a workspace: the running one, whoever's tab started it, and the results not
@@ -42,19 +41,27 @@ export const useBulkActions = ({
 
   // What this tab has seen running, with the surveys when it started the action itself.
   const watched = useRef(new Map<string, string[]>());
+  // Results the list has been refreshed for. One that is there on arrival counts too: the list came with the
+  // page, and the action may have finished just after.
+  const refreshedFor = useRef(new Set<string>());
   useEffect(() => {
-    let hasFinished = false;
+    let needsRefresh = false;
     for (const action of actions) {
       const startedIds = watched.current.get(action.id);
       if (isActive(action)) {
         if (!startedIds) watched.current.set(action.id, []);
-      } else if (startedIds) {
+        continue;
+      }
+      if (startedIds) {
         watched.current.delete(action.id);
         onSettled(startedIds, action.issues);
-        hasFinished = true;
+      }
+      if (!refreshedFor.current.has(action.id)) {
+        refreshedFor.current.add(action.id);
+        needsRefresh = true;
       }
     }
-    if (hasFinished) void queryClient.invalidateQueries({ queryKey: surveyKeys.lists() });
+    if (needsRefresh) void queryClient.invalidateQueries({ queryKey: surveyKeys.lists() });
   }, [actions, onSettled, queryClient]);
 
   // An export nobody has seen the end of is emailed, so say when this page has shown it.

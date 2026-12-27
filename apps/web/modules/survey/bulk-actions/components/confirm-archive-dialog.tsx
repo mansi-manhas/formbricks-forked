@@ -68,7 +68,8 @@ export const ConfirmArchiveDialog = ({
         </div>
       }
       buttonText={t("workspace.surveys.bulk_actions.confirm_archive", { count })}
-      buttonLoading={isStarting}
+      // Not before the affected creatives and exemptions are on screen, or known to be missing.
+      buttonLoading={isStarting || preview.isPending}
       onConfirm={onConfirm}
     />
   );

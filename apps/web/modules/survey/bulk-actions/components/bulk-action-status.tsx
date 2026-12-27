@@ -2,22 +2,26 @@
 
 import type { TFunction } from "i18next";
 import { DownloadIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { formatDateTimeForDisplay } from "@/lib/utils/datetime";
+import { useOrganization } from "@/app/(app)/workspaces/[workspaceId]/context/workspace-context";
 import { getV3ApiErrorMessage } from "@/modules/api/lib/v3-client";
 import type { useBulkActions } from "@/modules/survey/bulk-actions/hooks/use-bulk-actions";
 import { useBulkExportDownload } from "@/modules/survey/bulk-actions/hooks/use-bulk-export-download";
+import { formatExportExpiry } from "@/modules/survey/bulk-actions/lib/export-expiry";
 import { getBulkActionProgress, summarizeBulkAction } from "@/modules/survey/bulk-actions/lib/result-summary";
 import { getDoneText, getReasonText, getRunningText } from "@/modules/survey/bulk-actions/lib/texts";
-import type { TSurveyBulkAction, TSurveyBulkActionIssue } from "@/modules/survey/bulk-actions/lib/types";
+import {
+  type TSurveyBulkAction,
+  type TSurveyBulkActionIssue,
+  isBulkActionActive,
+} from "@/modules/survey/bulk-actions/lib/types";
 import { Alert, AlertDescription, AlertTitle } from "@/modules/ui/components/alert";
 import { Button } from "@/modules/ui/components/button";
 import { LoadingSpinner } from "@/modules/ui/components/loading-spinner";
 import { ProgressBar } from "@/modules/ui/components/progress-bar";
 import { useBeforeUnloadPrompt } from "@/modules/ui/hooks/use-before-unload-prompt";
-
-const isFinished = ({ status }: TSurveyBulkAction) => status === "completed" || status === "failed";
 
 const getResultText = (action: TSurveyBulkAction, t: TFunction): string => {
   const { skippedCount, failedCount } = summarizeBulkAction(action);
@@ -72,6 +76,8 @@ const FinishedAction = ({
   dismiss: ReturnType<typeof useBulkActions>["dismiss"];
 }>) => {
   const { t, i18n } = useTranslation();
+  const { organization } = useOrganization();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const { tone, groups } = summarizeBulkAction(action);
   const download = useBulkExportDownload(workspaceId);
   const file = action.download;
@@ -97,14 +103,14 @@ const FinishedAction = ({
               {file.expired
                 ? t("workspace.surveys.bulk_actions.export_expired")
                 : t("workspace.surveys.bulk_actions.export_expires", {
-                    date: formatDateTimeForDisplay(new Date(file.expiresAt), i18n.language),
+                    date: formatExportExpiry(new Date(file.expiresAt), locale, organization?.displayTimeZone),
                   })}
             </span>
           )}
           {groups.map(({ reason, issues }) => (
             <span key={reason} className="block wrap-anywhere">
               <span className="font-medium">{getReasonText(reason, t)}:</span>{" "}
-              {issues.map((issue) => describeIssue(issue, i18n.language, t)).join(", ")}
+              {issues.map((issue) => describeIssue(issue, locale, t)).join(", ")}
             </span>
           ))}
         </AlertDescription>
@@ -142,25 +148,41 @@ export const BulkActionStatus = ({
 }>) => {
   const { t } = useTranslation();
   const [latest] = actions;
-  const latestText = latest && isFinished(latest) ? getResultText(latest, t) : null;
+  const latestText = latest && !isBulkActionActive(latest.status) ? getResultText(latest, t) : null;
 
   // Nothing is lost by leaving, but the download is easier to get by staying.
-  useBeforeUnloadPrompt(() => actions.some((action) => action.action === "export" && !isFinished(action)));
+  useBeforeUnloadPrompt(() =>
+    actions.some(({ action, status }) => action === "export" && isBulkActionActive(status))
+  );
+
+  // Finishing removes the selection's buttons, and Dismiss removes itself. Whoever used one with the keyboard
+  // goes on from here, not from the top of the page.
+  const announcement = useRef<HTMLParagraphElement>(null);
+  const shownBefore = useRef({ selected: 0, actions: 0 });
+  const actionCount = actions.length;
+  useEffect(() => {
+    const before = shownBefore.current;
+    shownBefore.current = { selected: selectedCount, actions: actionCount };
+    const hasControlGone = selectedCount < before.selected || actionCount < before.actions;
+    if (hasControlGone && document.activeElement === document.body) {
+      announcement.current?.focus({ preventScroll: true });
+    }
+  }, [actionCount, selectedCount]);
 
   return (
     <>
       {/* The start and the result, but not every step in between. */}
-      <p className="sr-only" aria-live="polite">
+      <p ref={announcement} tabIndex={-1} className="sr-only" aria-live="polite">
         {latest && (latestText ?? t("workspace.surveys.bulk_actions.started"))}
       </p>
       <p className="sr-only" aria-live="polite">
         {selectedCount > 0 && t("workspace.surveys.bulk_actions.selected_count", { count: selectedCount })}
       </p>
       {actions.map((action) =>
-        isFinished(action) ? (
-          <FinishedAction key={action.id} workspaceId={workspaceId} action={action} dismiss={dismiss} />
-        ) : (
+        isBulkActionActive(action.status) ? (
           <RunningAction key={action.id} action={action} />
+        ) : (
+          <FinishedAction key={action.id} workspaceId={workspaceId} action={action} dismiss={dismiss} />
         )
       )}
     </>

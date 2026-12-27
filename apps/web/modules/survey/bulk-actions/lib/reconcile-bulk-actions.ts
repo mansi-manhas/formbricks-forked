@@ -9,6 +9,7 @@ import { loggableError } from "@/lib/utils/loggable-error";
 import {
   BULK_ACTION_DISMISSED_RETENTION_MS,
   BULK_ACTION_MAX_DISPATCHES,
+  BULK_ACTION_MAX_QUEUED_MS,
   BULK_ACTION_RECONCILE_BATCH,
   BULK_ACTION_REDISPATCH_AFTER_MS,
   BULK_ACTION_UNDISMISSED_RETENTION_MS,
@@ -24,7 +25,12 @@ import { dispatchBulkAction } from "./service";
  * handles a bounded batch and may overlap with another run or a working job.
  */
 
-/** Actions whose worker went silent, or whose job never started. */
+/**
+ * Actions whose worker went silent, or that no worker has started.
+ *
+ * A silent worker is replaced under a new dispatch number, three times at most. An action still queued is only
+ * queued again under the number it has: that changes nothing while its job is waiting for a free worker.
+ */
 const resumeLostActions = async (now: number): Promise<void> => {
   if (!getJobsQueueingConfig().enabled || !(await isNewReleaseWorkEnabled())) return;
 
@@ -37,27 +43,33 @@ const resumeLostActions = async (now: number): Promise<void> => {
 
   const lost = await prisma.surveyBulkAction.findMany({
     where: isLost,
-    select: { id: true, workspaceId: true, dispatchCount: true },
+    select: { id: true, workspaceId: true, dispatchCount: true, status: true, createdAt: true },
     orderBy: { createdAt: "asc" },
     take: BULK_ACTION_RECONCILE_BATCH,
   });
 
   for (const row of lost) {
     try {
-      if (row.dispatchCount + 1 >= BULK_ACTION_MAX_DISPATCHES) {
+      const isQueued = row.status === "queued";
+      const isHopeless = isQueued
+        ? row.createdAt.getTime() < now - BULK_ACTION_MAX_QUEUED_MS
+        : row.dispatchCount + 1 >= BULK_ACTION_MAX_DISPATCHES;
+      if (isHopeless) {
         await failBulkAction(
           { bulkActionId: row.id, workspaceId: row.workspaceId, dispatchCount: row.dispatchCount },
-          "interrupted"
+          "interrupted",
+          { status: row.status, AND: [isLost] }
         );
         continue;
       }
-      // Compare-and-set on the count, so two overlapping runs queue one job, not two.
-      const bumped = await prisma.surveyBulkAction.updateMany({
-        where: { id: row.id, dispatchCount: row.dispatchCount, ...isLost },
-        data: { dispatchCount: { increment: 1 } },
+      const dispatchCount = isQueued ? row.dispatchCount : row.dispatchCount + 1;
+      // Compare-and-set on what was read, so two overlapping runs queue one job, not two.
+      const claimed = await prisma.surveyBulkAction.updateMany({
+        where: { id: row.id, dispatchCount: row.dispatchCount, status: row.status, AND: [isLost] },
+        data: { dispatchCount, updatedAt: new Date() },
       });
-      if (bumped.count === 0) continue;
-      await dispatchBulkAction({ ...row, dispatchCount: row.dispatchCount + 1 });
+      if (claimed.count === 0) continue;
+      await dispatchBulkAction({ id: row.id, workspaceId: row.workspaceId, dispatchCount });
     } catch (error) {
       logger.warn({ bulkActionId: row.id, err: loggableError(error) }, "Failed to resume bulk survey action");
     }

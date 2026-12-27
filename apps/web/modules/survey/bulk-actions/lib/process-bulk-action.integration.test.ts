@@ -64,7 +64,7 @@ describe("bulk action processor", () => {
       },
     });
 
-    await process(data, context());
+    await process(data, context({ attempt: 3 }));
 
     expect(await outcomes(data.bulkActionId)).toEqual(["succeeded", "failed:unexpected", "failed:forbidden"]);
     const row = await read(data.bulkActionId);
@@ -72,6 +72,25 @@ describe("bulk action processor", () => {
     expect(row.startedAt).not.toBeNull();
     expect(row.finishedAt).not.toBeNull();
     expect(row.heartbeatAt).not.toBeNull();
+  });
+
+  test("an error is tried again before its survey counts as failed, and only that survey", async () => {
+    const { surveyIds, data } = await start(["A", "B"]);
+    const runner = vi.fn(succeed);
+    runner.mockImplementation(({ surveyId }) =>
+      surveyId === surveyIds[1] && runner.mock.calls.length <= 2
+        ? Promise.reject(new Error("pool timeout"))
+        : Promise.resolve({ outcome: "succeeded" })
+    );
+    const process = createBulkActionProcessor({ pause: runner });
+
+    await expect(process(data, context())).rejects.toThrow("pool timeout");
+    expect(await outcomes(data.bulkActionId)).toEqual(["succeeded", "running"]);
+    expect((await read(data.bulkActionId)).status).toBe("running");
+
+    await process(data, context({ attempt: 2 }));
+    expect(await outcomes(data.bulkActionId)).toEqual(["succeeded", "succeeded"]);
+    expect(runner).toHaveBeenCalledTimes(3);
   });
 
   test("decides on the survey as it is now: changed status, archived, deleted or moved elsewhere", async () => {

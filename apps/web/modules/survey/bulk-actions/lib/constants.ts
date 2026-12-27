@@ -14,6 +14,9 @@ export const BULK_ACTION_HEARTBEAT_INTERVAL_MS = 30_000;
 /** Without a heartbeat for this long, the worker is taken for lost and the action is dispatched again. */
 export const BULK_ACTION_REDISPATCH_AFTER_MS = 5 * 60_000;
 
+/** An action no worker has started for this long is given up: nobody expects it to change surveys any more. */
+export const BULK_ACTION_MAX_QUEUED_MS = 24 * 60 * 60_000;
+
 export const BULK_EXPORT_MAX_BYTES = 500 * 1024 * 1024;
 
 /** An export that takes longer than this has a stuck upload. It is stopped, and tried again. */

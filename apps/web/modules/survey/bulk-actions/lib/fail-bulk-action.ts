@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@formbricks/database";
+import type { Prisma } from "@formbricks/database/prisma";
 import { BULK_ACTION_ACTIVE_STATUSES } from "./types";
 
 export type TBulkActionErrorCode =
@@ -25,12 +26,15 @@ export const failBulkAction = async (
     workspaceId: string;
     dispatchCount: number;
   },
-  errorCode: TBulkActionErrorCode
+  errorCode: TBulkActionErrorCode,
+  /** What must still hold when the action is given up. */
+  condition: Prisma.SurveyBulkActionWhereInput = {}
 ): Promise<void> => {
   const finishedAt = new Date();
   await prisma.$transaction(async (tx) => {
     const failed = await tx.surveyBulkAction.updateMany({
       where: {
+        ...condition,
         id: bulkActionId,
         workspaceId,
         dispatchCount,

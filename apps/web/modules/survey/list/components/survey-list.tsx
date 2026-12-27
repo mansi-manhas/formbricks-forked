@@ -279,7 +279,8 @@ export const SurveysList = ({
     isLoading && surveys.length === 0 && workspaceSurveyCount === null && !hasFilters;
   // Only a workspace without a single survey gets the onboarding empty states. Every other empty
   // list keeps the toolbar, so the filter that emptied it stays reachable.
-  const isWorkspaceEmpty = !isError && workspaceSurveyCount === 0;
+  // A bulk action's result or download also keeps it: deleting every survey would hide both.
+  const isWorkspaceEmpty = !isError && workspaceSurveyCount === 0 && bulkActions.actions.length === 0;
   const showTemplateEmptyState = isWorkspaceEmpty && !isReadOnly;
   const showReadOnlyEmptyState = isWorkspaceEmpty && isReadOnly;
 

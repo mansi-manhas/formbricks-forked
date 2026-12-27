@@ -91,10 +91,40 @@ describe("bulk action reconcile", () => {
     expect(enqueueSurveyBulkActionJob).toHaveBeenCalledTimes(1);
   });
 
-  test("dispatches a queued action whose job was lost", async () => {
-    const id = await start({}, ago(6 * MINUTE));
+  // Under the same number, so a job that is only waiting keeps its place, and a lost one is queued again.
+  test("queues a waiting action again without using up a dispatch, however often", async () => {
+    const id = await start({ dispatchCount: 2 }, ago(6 * MINUTE));
     await reconcileBulkActions();
-    expect(await read(id)).toMatchObject({ status: "queued", dispatchCount: 1 });
+    await reconcileBulkActions();
+    expect(await read(id)).toMatchObject({ status: "queued", dispatchCount: 2 });
+    expect(enqueueSurveyBulkActionJob).toHaveBeenCalledExactlyOnceWith({
+      bulkActionId: id,
+      workspaceId: fixture.workspaceId,
+      dispatchCount: 2,
+    });
+  });
+
+  test("gives up an action no worker started for a day, instead of surprising its requester later", async () => {
+    const id = await start({}, ago(6 * MINUTE));
+    await prisma.surveyBulkAction.updateMany({ where: { id }, data: { createdAt: ago(DAY + MINUTE) } });
+    await prisma.$executeRaw`UPDATE "SurveyBulkAction" SET "updated_at" = ${ago(6 * MINUTE)} WHERE "id" = ${id}`;
+    await reconcileBulkActions();
+    expect(await read(id)).toMatchObject({ status: "failed", errorCode: "interrupted" });
+    expect(enqueueSurveyBulkActionJob).not.toHaveBeenCalled();
+  });
+
+  test("does not give up an action whose worker came back in the meantime", async () => {
+    await start({ status: "running", heartbeatAt: ago(7 * MINUTE), requestedById: fixture.otherUserId });
+    const id = await start({ status: "running", dispatchCount: 2, heartbeatAt: ago(6 * MINUTE) });
+    vi.mocked(enqueueSurveyBulkActionJob).mockImplementationOnce(async () => {
+      await prisma.surveyBulkAction.update({ where: { id }, data: { heartbeatAt: new Date() } });
+      return undefined as never;
+    });
+
+    await reconcileBulkActions();
+
+    expect(enqueueSurveyBulkActionJob).toHaveBeenCalledTimes(1);
+    expect(await read(id)).toMatchObject({ status: "running", errorCode: null });
   });
 
   test("leaves an action with a recent heartbeat alone", async () => {

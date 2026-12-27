@@ -6,13 +6,13 @@ import { PrismaErrorType } from "@formbricks/database/types/error";
 import { enqueueSurveyBulkActionJob } from "@formbricks/jobs";
 import { MAX_BULK_ACTIONS_SHOWN } from "./constants";
 import {
-  BULK_ACTION_ACTIVE_STATUSES,
   type TSurveyBulkAction,
   type TSurveyBulkActionIssue,
   type TSurveyBulkActionKind,
   ZSurveyBulkActionBlockers,
   ZSurveyBulkActionFailureReason,
   ZSurveyBulkActionSkipReason,
+  isBulkActionActive,
 } from "./types";
 
 /**
@@ -38,9 +38,6 @@ const bulkActionSelect = {
 } satisfies Prisma.SurveyBulkActionSelect;
 
 type TBulkActionRow = Prisma.SurveyBulkActionGetPayload<{ select: typeof bulkActionSelect }>;
-
-export const isBulkActionActive = (status: TBulkActionRow["status"]): boolean =>
-  (BULK_ACTION_ACTIVE_STATUSES as readonly string[]).includes(status);
 
 const ZIssueReason = ZSurveyBulkActionSkipReason.or(ZSurveyBulkActionFailureReason);
 

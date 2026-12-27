@@ -101,7 +101,11 @@ export const openBulkExport: TBulkExportOpener = ({ id, storageKey, exportFormat
 
           const { body, fileFormat } = await buildExportFile({ format, survey, visibility, authentication });
           if (totalBytes + body.byteLength > BULK_EXPORT_MAX_BYTES) {
-            throw new Error("Bulk export reached its size limit");
+            logger.warn(
+              { bulkActionId: id, surveyId, limitBytes: BULK_EXPORT_MAX_BYTES },
+              "Survey left out: the bulk export reached its size limit"
+            );
+            return new Response(null, { status: 413 });
           }
           totalBytes += body.byteLength;
           await append(body, nameFile(survey.name));

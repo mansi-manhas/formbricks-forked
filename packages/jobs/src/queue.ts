@@ -357,10 +357,14 @@ const enqueueSurveyBulkActionWork = async (
   }
 };
 
-/** One job per dispatch: a repeated enqueue is a no-op, and a re-dispatch gets an id of its own. */
+/**
+ * One job per dispatch: a repeated enqueue is a no-op, and a re-dispatch gets an id of its own. A failed job is
+ * not kept, because it would block the enqueue that brings a lost action back.
+ */
 export const enqueueSurveyBulkActionJob = (data: TSurveyBulkActionJobData): Promise<Job> =>
   enqueueSurveyBulkActionWork(JOB_NAMES.surveyBulkAction, data, {
     jobId: `${data.bulkActionId}-${data.dispatchCount.toString()}`,
+    removeOnFail: true,
   });
 
 /** Runs once the page had time to report the result as seen. */

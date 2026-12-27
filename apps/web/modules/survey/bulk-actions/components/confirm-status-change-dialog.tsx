@@ -56,7 +56,8 @@ export const ConfirmStatusChangeDialog = ({
         </div>
       }
       buttonText={copy.button}
-      buttonLoading={isStarting}
+      // Not before the affected creatives and exemptions are on screen, or known to be missing.
+      buttonLoading={isStarting || preview.isPending}
       onConfirm={onConfirm}
     />
   );
