@@ -17,6 +17,8 @@ import {
   renderPasswordResetNotifyEmail,
   renderResponseFinishedEmail,
   renderSsoSignInHintEmail,
+  renderSurveyBulkExportFailedEmail,
+  renderSurveyBulkExportReadyEmail,
   renderSurveyRetentionNoticeEmail,
   renderVerificationEmail,
 } from "@formbricks/email";
@@ -432,6 +434,73 @@ export const sendAttachmentExportFailedEmail = async ({
     auditContext: { trigger: "user", actorUserId: userId, organizationId, surveyId },
     to: email,
     subject: t("emails.attachment_export_failed_email_subject", { surveyName }),
+    html,
+  });
+};
+
+/** A bulk export is ready (`/survey-exports/{id}` offers it). Returns false when SMTP isn't configured. */
+export const sendSurveyBulkExportReadyEmail = async ({
+  email,
+  locale,
+  userId,
+  organizationId,
+  bulkActionId,
+  exportedCount,
+  missingCount,
+  expiryDate,
+}: {
+  email: string;
+  locale: TUserLocale;
+  userId: string;
+  organizationId: string;
+  bulkActionId: string;
+  exportedCount: number;
+  missingCount: number;
+  expiryDate: string;
+}): Promise<boolean> => {
+  const t = await getTranslate(locale);
+  const html = await renderSurveyBulkExportReadyEmail({
+    exportedCount: String(exportedCount),
+    missingCount: missingCount > 0 ? String(missingCount) : null,
+    expiryDate,
+    downloadLink: `${WEBAPP_URL}/survey-exports/${bulkActionId}`,
+    t,
+    ...legalProps,
+  });
+  return await sendEmail({
+    emailType: "survey_bulk_export",
+    auditContext: { trigger: "user", actorUserId: userId, organizationId },
+    to: email,
+    subject: t("emails.survey_bulk_export_ready_email_subject"),
+    html,
+  });
+};
+
+/** A bulk export failed; the link opens the Survey list. Returns false when SMTP isn't configured. */
+export const sendSurveyBulkExportFailedEmail = async ({
+  email,
+  locale,
+  userId,
+  organizationId,
+  workspaceId,
+}: {
+  email: string;
+  locale: TUserLocale;
+  userId: string;
+  organizationId: string;
+  workspaceId: string;
+}): Promise<boolean> => {
+  const t = await getTranslate(locale);
+  const html = await renderSurveyBulkExportFailedEmail({
+    surveysLink: `${WEBAPP_URL}/workspaces/${workspaceId}/surveys`,
+    t,
+    ...legalProps,
+  });
+  return await sendEmail({
+    emailType: "survey_bulk_export",
+    auditContext: { trigger: "user", actorUserId: userId, organizationId },
+    to: email,
+    subject: t("emails.survey_bulk_export_failed_email_subject"),
     html,
   });
 };

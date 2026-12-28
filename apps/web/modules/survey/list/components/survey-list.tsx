@@ -13,6 +13,10 @@ import type { TAIUnavailableReason } from "@/lib/ai/service";
 import { removeStaleFilterStorage } from "@/lib/stale-filter-storage";
 import { getV3ApiErrorMessage } from "@/modules/api/lib/v3-client";
 import { SurveyDeleteBlockedDialog } from "@/modules/ee/creatives/components/survey-side/survey-delete-blocked-dialog";
+import { BulkActionBar } from "@/modules/survey/bulk-actions/components/bulk-action-bar";
+import { BulkActionStatus } from "@/modules/survey/bulk-actions/components/bulk-action-status";
+import { useBulkActions } from "@/modules/survey/bulk-actions/hooks/use-bulk-actions";
+import { useSurveySelection } from "@/modules/survey/bulk-actions/hooks/use-survey-selection";
 import { CreateWithAIDialog } from "@/modules/survey/components/template-list/components/create-with-ai-dialog";
 import { useCreateSurveyFromTemplate } from "@/modules/survey/components/template-list/hooks/use-create-survey-from-template";
 import { ImportSurveyDialog } from "@/modules/survey/import/components/import-survey-dialog";
@@ -73,6 +77,8 @@ interface SurveysListProps {
   /** ENG-3395: the server-side restricted-surveys gate — see `TSurveyVisibilityUiGate`. */
   surveyVisibilityGate: TSurveyVisibilityUiGate;
   currentUserId: string;
+  /** Without file storage, a bulk export has nowhere to put its file. */
+  isStorageConfigured: boolean;
 }
 
 type NewSurveyMenuProps = {
@@ -191,6 +197,7 @@ export const SurveysList = ({
   aiUnavailableReason,
   showFeaturedTemplates = false,
   surveyVisibilityGate,
+  isStorageConfigured,
 }: Readonly<SurveysListProps>) => {
   const { t } = useTranslation();
   // Set when a visibility request answers `visibility_not_enabled`: changing visibility was switched off
@@ -250,6 +257,17 @@ export const SurveysList = ({
   const renameSurveyMutation = useRenameSurvey({ queryKey });
   const updateSurveyVisibilityMutation = useUpdateSurveyVisibility({ listQueryKey: queryKey });
 
+  const selection = useSurveySelection(JSON.stringify(normalizedFilters));
+  const bulkActions = useBulkActions({ workspaceId: workspace.id, onSettled: selection.settle });
+  const selectedIds = new Set(selection.surveyIds);
+  // From the loaded surveys, so one that has left the list is no longer selected.
+  const selectedSurveys = surveys
+    .filter(({ id }) => selectedIds.has(id))
+    .map((survey) => ({
+      ...survey,
+      canWrite: !isReadOnly && survey.collaboratorPermission !== "read",
+    }));
+
   // Stable: the Collaborate modal runs it from an effect.
   const { filters: activeFilters, setFilters } = tableState;
   const handleVisibilityNotEnabled = useCallback(() => {
@@ -264,7 +282,8 @@ export const SurveysList = ({
     isLoading && surveys.length === 0 && workspaceSurveyCount === null && !hasFilters;
   // Only a workspace without a single survey gets the onboarding empty states. Every other empty
   // list keeps the toolbar, so the filter that emptied it stays reachable.
-  const isWorkspaceEmpty = !isError && workspaceSurveyCount === 0;
+  // A bulk action's result or download also keeps it: deleting every survey would hide both.
+  const isWorkspaceEmpty = !isError && workspaceSurveyCount === 0 && bulkActions.actions.length === 0;
   const showTemplateEmptyState = isWorkspaceEmpty && !isReadOnly;
   const showReadOnlyEmptyState = isWorkspaceEmpty && isReadOnly;
 
@@ -366,6 +385,8 @@ export const SurveysList = ({
         columnVisibility={columnState.columnVisibility}
         columnSizing={columnState.columnSizing}
         sizingOptions={columnState.sizingOptions}
+        rowSelection={selection.rowSelection}
+        onRowSelectionChange={selection.onRowSelectionChange}
         workspaceBasePath={`/workspaces/${workspace.id}`}
         publicDomain={publicDomain}
         isReadOnly={isReadOnly}
@@ -431,6 +452,24 @@ export const SurveysList = ({
             }}
             matchCount={{ count: matchCount }}
             isLoading={isLoading}
+            selectionContent={
+              selectedSurveys.length > 0 ? (
+                <BulkActionBar
+                  workspaceId={workspace.id}
+                  surveys={selectedSurveys}
+                  isRunning={bulkActions.isRunning}
+                  isStorageConfigured={isStorageConfigured}
+                  start={bulkActions.start}
+                  onClear={selection.clear}
+                />
+              ) : undefined
+            }
+          />
+          <BulkActionStatus
+            workspaceId={workspace.id}
+            actions={bulkActions.actions}
+            selectedCount={selectedSurveys.length}
+            dismiss={bulkActions.dismiss}
           />
           {surveyContent}
         </div>

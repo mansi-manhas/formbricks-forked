@@ -22,7 +22,6 @@ const KNOWN_OFFENDERS: Record<string, number> = {
   "modules/ui/components/alert/index.tsx": 1,
   "modules/ui/components/breadcrumb/index.tsx": 2,
   "modules/ui/components/card/index.tsx": 1,
-  "modules/ui/components/data-table/components/selection-column.tsx": 2,
   "modules/ui/components/editor/components/recall-node.tsx": 1,
   "modules/ui/components/iconbar/index.tsx": 1,
   "modules/ui/components/sidebar/index.tsx": 2,

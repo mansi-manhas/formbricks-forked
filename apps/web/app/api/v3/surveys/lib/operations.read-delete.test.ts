@@ -300,7 +300,8 @@ describe("deleteV3Survey", () => {
       eventId: "evt",
     } as unknown as TV3AuditLog;
 
-    await deleteV3Survey({ surveyId: "survey_1", authentication, requestId, instance, auditLog });
+    const queueAudit = vi.fn();
+    await deleteV3Survey({ surveyId: "survey_1", authentication, requestId, instance, auditLog, queueAudit });
     const [[, options]] = vi.mocked(deleteSurvey).mock.calls;
     await options?.onCreativesUnlinked?.([{ id: "cr_1", name: "Old tab" }], { organizationId: "org_1" });
 
@@ -318,7 +319,9 @@ describe("deleteV3Survey", () => {
         newObject: { surveyId: null },
       },
       requestId,
-      expect.anything()
+      expect.anything(),
+      // The caller's own queue: a bulk delete runs in a worker, where the request's would lose the entry.
+      queueAudit
     );
   });
 

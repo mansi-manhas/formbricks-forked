@@ -103,18 +103,13 @@ describe("createV3Survey", () => {
       "org_1"
     );
 
-    expect(prisma.language.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { workspaceId_code: { workspaceId, code: "en-US" } },
-        create: { workspaceId, code: "en-US", alias: null },
-      })
-    );
-    expect(prisma.language.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { workspaceId_code: { workspaceId, code: "de-DE" } },
-        create: { workspaceId, code: "de-DE", alias: null },
-      })
-    );
+    expect(prisma.language.createMany).toHaveBeenCalledWith({
+      data: [
+        { workspaceId, code: "en-US", alias: null },
+        { workspaceId, code: "de-DE", alias: null },
+      ],
+      skipDuplicates: true,
+    });
     expect(createSurvey).toHaveBeenCalledWith(
       workspaceId,
       expect.objectContaining({
@@ -247,7 +242,7 @@ describe("createV3Survey", () => {
 
     await expect(createV3Survey(body, null, "req_media")).rejects.toThrow(V3SurveyReferenceValidationError);
     expect(createSurvey).not.toHaveBeenCalled();
-    expect(prisma.language.upsert).not.toHaveBeenCalled();
+    expect(prisma.language.createMany).not.toHaveBeenCalled();
   });
 
   test("rejects external CTA buttons when the organization does not have external URL permission", async () => {

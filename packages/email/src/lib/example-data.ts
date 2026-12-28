@@ -79,6 +79,17 @@ export const exampleData = {
     responsesLink: "https://app.formbricks.com/workspaces/ws/surveys/survey/responses",
   },
 
+  surveyBulkExportReadyEmail: {
+    exportedCount: "12",
+    missingCount: "2",
+    expiryDate: "December 27, 2026 at 3:30 PM UTC",
+    downloadLink: "https://app.formbricks.com/survey-exports/cm8cmpnjj000108jfdr9exp01",
+  },
+
+  surveyBulkExportFailedEmail: {
+    surveysLink: "https://app.formbricks.com/workspaces/ws/surveys",
+  },
+
   memberRetentionNoticeEmail: {
     organizationName: "Acme",
     deactivateDate: "Dec 7, 2026",

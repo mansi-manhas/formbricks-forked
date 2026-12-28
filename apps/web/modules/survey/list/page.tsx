@@ -1,7 +1,12 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { DEFAULT_LOCALE, IS_FORMBRICKS_CLOUD, SURVEYS_PER_PAGE } from "@/lib/constants";
+import {
+  DEFAULT_LOCALE,
+  IS_FORMBRICKS_CLOUD,
+  IS_STORAGE_CONFIGURED,
+  SURVEYS_PER_PAGE,
+} from "@/lib/constants";
 import { getPublicDomain } from "@/lib/getPublicUrl";
 import { resolveDefaultSurveyLanguage } from "@/lib/i18n/default-survey-language";
 import { getBillingFallbackPath } from "@/lib/membership/navigation";
@@ -115,6 +120,7 @@ export const SurveysPage = async ({
         showFeaturedTemplates={featuredTemplatesVariant === "test"}
         surveyVisibilityGate={surveyVisibilityGate}
         currentUserId={session.user.id}
+        isStorageConfigured={IS_STORAGE_CONFIGURED}
       />
     </HydrationBoundary>
   );

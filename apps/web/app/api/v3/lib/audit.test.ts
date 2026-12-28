@@ -76,4 +76,25 @@ describe("queueV3AuditLog", () => {
       "Failed to queue V3 audit event"
     );
   });
+
+  // Next's `after()`, which the default queue uses, throws outside a request: a worker's entry would be lost.
+  test("hands the entry to the caller's own queue instead of the request's", async () => {
+    const queue = vi.fn().mockResolvedValue(undefined);
+    const entry = auditLog();
+
+    await queueV3AuditLog(entry, requestId, log, queue);
+
+    expect(queue).toHaveBeenCalledExactlyOnceWith(entry);
+    expect(queueAuditEvent).not.toHaveBeenCalled();
+  });
+
+  test("does not hand a skipped log to the caller's own queue", async () => {
+    const queue = vi.fn().mockResolvedValue(undefined);
+    const entry = auditLog();
+
+    skipV3AuditLog(entry);
+    await queueV3AuditLog(entry, requestId, log, queue);
+
+    expect(queue).not.toHaveBeenCalled();
+  });
 });

@@ -29,7 +29,8 @@ vi.mock("@/modules/core/rate-limit/helpers", () => ({ applyRateLimit: vi.fn() })
 vi.mock("@formbricks/database", () => ({
   prisma: {
     language: {
-      upsert: vi.fn(),
+      createMany: vi.fn(),
+      findMany: vi.fn(),
     },
     embeddedData: {
       findMany: vi.fn(),
@@ -139,28 +140,30 @@ export const createdSurvey = {
   variables: [],
 } as unknown as TSurvey;
 
-export type TLanguageUpsertArgs = Parameters<typeof prisma.language.upsert>[0];
-export type TLanguageUpsertReturn = ReturnType<typeof prisma.language.upsert>;
+/** The languages a write asks for exist once it has created them. */
+export const mockWorkspaceLanguages = () => {
+  vi.mocked(prisma.language.findMany).mockImplementation(((
+    args: NonNullable<Parameters<typeof prisma.language.findMany>[0]>
+  ) => {
+    const codes = (args.where?.code as { in: string[] } | undefined)?.in ?? [];
+    return Promise.resolve(
+      codes.map((code) => ({
+        id: `cllang${code.toLowerCase().replaceAll("-", "")}`,
+        code,
+        alias: null,
+        workspaceId: args.where?.workspaceId,
+        createdAt: new Date("2026-04-21T10:00:00.000Z"),
+        updatedAt: new Date("2026-04-21T10:00:00.000Z"),
+      }))
+    );
+  }) as unknown as typeof prisma.language.findMany);
+};
 
 export const WORKSPACE_FACTS = { ownerId: null, visibility: "workspace" } as const;
 
 export const resetCreateMocks = () => {
   vi.resetAllMocks();
-  vi.mocked(prisma.language.upsert).mockImplementation((args: TLanguageUpsertArgs): TLanguageUpsertReturn => {
-    const workspaceIdCode = args.where.workspaceId_code;
-    if (!workspaceIdCode) {
-      throw new Error("Expected workspaceId_code upsert selector");
-    }
-
-    return Promise.resolve({
-      id: `cllang${workspaceIdCode.code.toLowerCase().replaceAll("-", "")}`,
-      code: workspaceIdCode.code,
-      alias: null,
-      workspaceId: workspaceIdCode.workspaceId,
-      createdAt: new Date("2026-04-21T10:00:00.000Z"),
-      updatedAt: new Date("2026-04-21T10:00:00.000Z"),
-    }) as TLanguageUpsertReturn;
-  });
+  mockWorkspaceLanguages();
   vi.mocked(createSurvey).mockResolvedValue(createdSurvey);
   vi.mocked(getOrganizationByWorkspaceId).mockResolvedValue({
     id: "org_1",

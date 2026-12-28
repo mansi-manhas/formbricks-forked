@@ -187,6 +187,11 @@ export namespace Prisma {
   export type SegmentSelect = PrismaModelTypes.SegmentSelect;
   export type SegmentUpdateInput = PrismaModelTypes.SegmentUpdateInput;
   export type StringFilter = PrismaModelTypes.StringFilter;
+  export type SurveyBulkActionGetPayload<
+    S extends boolean | null | undefined | PrismaModelTypes.SurveyBulkActionDefaultArgs,
+  > = PrismaModelTypes.SurveyBulkActionGetPayload<S>;
+  export type SurveyBulkActionSelect = PrismaModelTypes.SurveyBulkActionSelect;
+  export type SurveyBulkActionWhereInput = PrismaModelTypes.SurveyBulkActionWhereInput;
   export type SurveyCreateInput = PrismaModelTypes.SurveyCreateInput;
   export type SurveyEmbeddedDataSelect = PrismaModelTypes.SurveyEmbeddedDataSelect;
   export type SurveyGetPayload<S extends boolean | null | undefined | PrismaModelTypes.SurveyDefaultArgs> =

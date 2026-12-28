@@ -305,7 +305,9 @@ describe("restoreV3Survey", () => {
         newObject: { surveyId: "survey_1", policy: "surveys", source: "restore" },
       }),
       requestId,
-      expect.anything()
+      expect.anything(),
+      // No queue of its own: a restore runs in a request, so the default one is used.
+      undefined
     );
     // The lifecycle ack stays the minimal shape.
     expect((await response.json()).data).toEqual({ id: "survey_1", status: "paused", archivedAt: null });

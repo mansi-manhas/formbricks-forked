@@ -97,8 +97,8 @@ export class V3SurveyCreateValidationDocumentNotPreparedError extends Error {
 /**
  * The same check for a *dry run*: the parsed, prepared v3 document as the create would hand it to the
  * service, with nothing written. The create's language rows come from `ensureV3WorkspaceLanguages`,
- * which upserts, so placeholder rows derived from the document stand in — the write schema only reads
- * their codes, which are the ones the create would upsert. A library-linked Embedded Data field
+ * which writes, so placeholder rows derived from the document stand in — the write schema only reads
+ * their codes, which are the ones the create would write. A library-linked Embedded Data field
  * likewise gets a stand-in id, because only the shape is judged here.
  *
  * `POST /api/v3/surveys/validate` with `operation: "create"` runs this after the v3 document checks

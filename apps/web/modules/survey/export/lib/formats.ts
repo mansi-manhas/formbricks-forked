@@ -8,3 +8,6 @@ export const SURVEY_EXPORT_FILE_EXTENSIONS: Readonly<Record<TSurveyExportFormat,
   json: ".formbricks.json",
   xlsx: ".xlsx",
 };
+
+/** The name a file gets when the survey's own name leaves nothing usable. */
+export const FALLBACK_EXPORT_FILE_NAME = "survey";

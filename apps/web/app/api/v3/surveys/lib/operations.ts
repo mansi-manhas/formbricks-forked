@@ -4,7 +4,7 @@ import { logger } from "@formbricks/logger";
 import { InvalidInputError } from "@formbricks/types/errors";
 import type { TSurvey as TInternalSurvey } from "@formbricks/types/surveys/types";
 import { brandKitNotUsableToProblem } from "@/app/api/v3/brand-kits/lib/problems";
-import { queueV3AuditLog, skipV3AuditLog } from "@/app/api/v3/lib/audit";
+import { type TV3AuditQueue, queueV3AuditLog, skipV3AuditLog } from "@/app/api/v3/lib/audit";
 import { getV3AuthorizationActor, requireV3WorkspaceAccess } from "@/app/api/v3/lib/auth";
 import {
   type TV3SurveyWriteReport,
@@ -166,6 +166,8 @@ type TV3SurveyMutationParams = {
   requestId: string;
   instance: string;
   auditLog?: TV3AuditLog;
+  /** Where entries the operation queues itself go; a caller outside a request has to pass its own. */
+  queueAudit?: TV3AuditQueue;
   /**
    * ENG-6930: MCP only. When set, a survey that is not a draft and has responses is left untouched
    * unless `confirmed`, and the caller gets the editor's caution text (428). REST never sets it.
@@ -859,6 +861,7 @@ export async function deleteV3Survey({
   requestId,
   instance,
   auditLog,
+  queueAudit,
   writeConfirmation,
 }: TV3SurveyMutationParams): Promise<Response> {
   const log = logger.withContext({ requestId, surveyId });
@@ -898,7 +901,7 @@ export async function deleteV3Survey({
       onCreativesUnlinked: async (creatives, { organizationId }) => {
         if (!auditLog) return;
         const events = toUnlinkedCreativeAuditEvents({ ...auditLog, organizationId }, surveyId, creatives);
-        await Promise.all(events.map((event) => queueV3AuditLog(event, requestId, log)));
+        await Promise.all(events.map((event) => queueV3AuditLog(event, requestId, log, queueAudit)));
       },
     });
 
@@ -1027,7 +1030,7 @@ export async function restoreV3Survey(params: TV3SurveyMutationParams): Promise<
  * actor and organisation as the restore's own event, which `runV3SurveyLifecycleMutation` has set by now.
  */
 async function auditRestoreExemption(
-  { auditLog, requestId }: TV3SurveyMutationParams,
+  { auditLog, queueAudit, requestId }: TV3SurveyMutationParams,
   surveyId: string,
   exemptionId: string
 ): Promise<void> {
@@ -1043,7 +1046,8 @@ async function auditRestoreExemption(
       newObject: { surveyId, policy: "surveys", source: "restore" },
     },
     requestId,
-    logger.withContext({ requestId, surveyId })
+    logger.withContext({ requestId, surveyId }),
+    queueAudit
   );
 }
 

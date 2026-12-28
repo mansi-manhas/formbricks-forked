@@ -1,69 +1,11 @@
 import "server-only";
 import { logger } from "@formbricks/logger";
-import type { TSurvey } from "@formbricks/types/surveys/types";
 import { mapV3ThrownError } from "@/app/api/v3/lib/errors";
 import type { TV3AuditLog, TV3Authentication } from "@/app/api/v3/lib/types";
 import { getAuthorizedV3Survey } from "@/app/api/v3/surveys/authorization";
-import { getSessionUserId } from "@/app/api/v3/surveys/lib/operations";
-import type { TV3SurveyResourceVisibility } from "@/app/api/v3/surveys/serializers";
-import { getUserLocaleOrDefault } from "@/lib/user/locale";
 import { buildAttachmentContentDisposition, buildDownloadFileName } from "@/lib/utils/content-disposition";
-import { getTranslate } from "@/lingodotdev/server";
-import { EXCEL_EXPORT_FORMAT } from "@/modules/survey/excel-export/format";
-import {
-  EXCEL_EXPORT_CONTENT_TYPE,
-  EXCEL_EXPORT_EXTENSION,
-  writeExcelExport,
-} from "@/modules/survey/excel-export/write";
-import type { TSurveyExportFormat } from "@/modules/survey/export/lib/formats";
-import { FORMBRICKS_FILE_EXTENSION, FORMBRICKS_FILE_FORMAT } from "@/modules/survey/formbricks-file/envelope";
-import { exportFormbricksFile } from "@/modules/survey/formbricks-file/export";
-
-/** The name a file gets when the survey's own name leaves nothing usable. */
-const FALLBACK_FILE_NAME = "survey";
-
-/** One export's file: its bytes, how to label them, and the version of its format. */
-type TExportFile = {
-  body: Uint8Array<ArrayBuffer>;
-  contentType: string;
-  extension: string;
-  fileFormat: number;
-};
-
-const buildExportFile = async ({
-  format,
-  survey,
-  visibility,
-  authentication,
-}: {
-  format: TSurveyExportFormat;
-  survey: TSurvey;
-  visibility: TV3SurveyResourceVisibility;
-  authentication: TV3Authentication;
-}): Promise<TExportFile> => {
-  switch (format) {
-    case "json": {
-      const file = await exportFormbricksFile({ survey, visibility });
-      return {
-        body: new TextEncoder().encode(`${JSON.stringify(file, null, 2)}\n`),
-        contentType: "application/json",
-        extension: FORMBRICKS_FILE_EXTENSION,
-        fileFormat: FORMBRICKS_FILE_FORMAT,
-      };
-    }
-    case "xlsx": {
-      // The exporting user's locale, which the headers and the Logic column are written in.
-      const locale = await getUserLocaleOrDefault(getSessionUserId(authentication));
-      return {
-        body: writeExcelExport({ survey, t: await getTranslate(locale), locale }),
-        contentType: EXCEL_EXPORT_CONTENT_TYPE,
-        extension: EXCEL_EXPORT_EXTENSION,
-        fileFormat: EXCEL_EXPORT_FORMAT,
-      };
-    }
-  }
-  throw new Error("Unhandled export format", { cause: format satisfies never });
-};
+import { buildExportFile } from "@/modules/survey/export/lib/build-export-file";
+import { FALLBACK_EXPORT_FILE_NAME, type TSurveyExportFormat } from "@/modules/survey/export/lib/formats";
 
 /**
  * One survey as a downloadable file. Anyone who may read the survey may export it, read-only members
@@ -112,7 +54,7 @@ export async function exportSurveyOperation({
       visibility,
       authentication,
     });
-    const fileName = buildDownloadFileName(survey.name, extension, FALLBACK_FILE_NAME);
+    const fileName = buildDownloadFileName(survey.name, extension, FALLBACK_EXPORT_FILE_NAME);
 
     // Only once access is granted: a refused request must not file an event under the organization of a
     // survey the caller could not see.

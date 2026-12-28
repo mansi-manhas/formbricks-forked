@@ -97,6 +97,8 @@ vi.mock("@formbricks/jobs", () => ({
     attachmentExport: "attachment-export.process",
     feedbackSourceImport: "feedback-source-import.process",
     responsePipeline: "response-pipeline.process",
+    surveyBulkAction: "survey-bulk-action.process",
+    surveyBulkActionNotify: "survey-bulk-action.notify",
     webhookDelivery: "webhook-delivery.process",
     workflowRun: "workflow-run.process",
     twoFactorSessionRevocation: "two-factor-session-revocation.process",
@@ -112,6 +114,12 @@ vi.mock("@formbricks/jobs", () => ({
     attachmentExportReconcile: {
       name: "attachment-export.reconcile",
       scheduleId: "attachment-export-reconcile",
+      scope: "global",
+      upsert: vi.fn(),
+    },
+    surveyBulkActionReconcile: {
+      name: "survey-bulk-action.reconcile",
+      scheduleId: "survey-bulk-action-reconcile",
       scope: "global",
       upsert: vi.fn(),
     },
@@ -243,6 +251,18 @@ vi.mock("@/modules/storage/attachment-export/process-attachment-export-job", () 
 
 vi.mock("@/modules/storage/attachment-export/process-attachment-export-reconcile-job", () => ({
   processAttachmentExportReconcileJob: vi.fn(),
+}));
+
+vi.mock("@/modules/survey/bulk-actions/lib/notify-requester", () => ({
+  processBulkExportNotifyJob: vi.fn(),
+}));
+
+vi.mock("@/modules/survey/bulk-actions/lib/process-bulk-action", () => ({
+  processBulkActionJob: vi.fn(),
+}));
+
+vi.mock("@/modules/survey/bulk-actions/lib/reconcile-bulk-actions", () => ({
+  reconcileBulkActions: vi.fn(),
 }));
 
 vi.mock("@/modules/response-pipeline/lib/process-response-pipeline-job", () => ({

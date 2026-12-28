@@ -6,6 +6,8 @@
 const MOBILE_FRIENDLY_PATH_PREFIXES = [
   // "Your attachments are ready" email: the export's state, with Download and Go to responses.
   "/attachment-exports/",
+  // "Your survey export is ready" email: the export's state, with Download and Go to surveys.
+  "/survey-exports/",
 ];
 
 export const isMobileFriendlyPath = (pathname: string | null): boolean => {

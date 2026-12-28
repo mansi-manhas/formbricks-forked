@@ -1,6 +1,13 @@
 "use client";
 
-import { type CellContext, type ColumnDef, getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  type CellContext,
+  type ColumnDef,
+  type OnChangeFn,
+  type RowSelectionState,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
 import type { TFunction } from "i18next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import type { TSurveyStatus, TSurveyVisibility } from "@formbricks/types/surveys/types";
 import type { TUserLocale } from "@formbricks/types/user";
 import { DATE_DISPLAY_OPTIONS, formatDateForDisplay } from "@/lib/utils/datetime";
+import { MAX_BULK_ACTION_SURVEYS } from "@/modules/survey/bulk-actions/lib/constants";
 import { getSurveyBadgeStatus } from "@/modules/survey/lib/status-change";
 import { SurveyTypeIndicator } from "@/modules/survey/list/components/survey-type-indicator";
 import type { surveyKeys } from "@/modules/survey/list/lib/query";
@@ -16,6 +24,7 @@ import type { TSurveyListItem } from "@/modules/survey/list/types/survey-overvie
 import { getRestrictedAuthor } from "@/modules/survey/visibility/lib/collaborate";
 import type { TSurveyVisibilityUiGate } from "@/modules/survey/visibility/lib/state";
 import type { TSurveyVisibilityBlocker } from "@/modules/survey/visibility/types";
+import { getSelectionColumn } from "@/modules/ui/components/data-table/components/selection-column";
 import { StatusBadge } from "@/modules/ui/components/survey-status-indicator";
 import { ListTable } from "@/modules/ui/components/table-toolbar";
 import type { useTableColumnState } from "@/modules/ui/components/table-toolbar/hooks/use-table-column-state";
@@ -60,6 +69,9 @@ type TSurveysTableProps = {
   /** Column widths and the resize options, from `useTableColumnState`. */
   columnSizing: ReturnType<typeof useTableColumnState>["columnSizing"];
   sizingOptions: ReturnType<typeof useTableColumnState>["sizingOptions"];
+  /** The surveys checked for a bulk action, by id. */
+  rowSelection: RowSelectionState;
+  onRowSelectionChange: OnChangeFn<RowSelectionState>;
   workspaceBasePath: string;
   publicDomain: string;
   isReadOnly: boolean;
@@ -115,6 +127,10 @@ const getSurveyColumns = ({
   timeSince,
   timeZone,
 }: TSurveyColumnContext): ColumnDef<TSurveyListItem>[] => [
+  getSelectionColumn<TSurveyListItem>({
+    selectAllLabel: t("workspace.surveys.bulk_actions.select_all"),
+    getRowLabel: ({ name }) => t("workspace.surveys.bulk_actions.select_survey", { name }),
+  }),
   {
     id: "name",
     header: t("common.name"),
@@ -211,6 +227,8 @@ export const SurveysTable = ({
   columnVisibility,
   columnSizing,
   sizingOptions,
+  rowSelection,
+  onRowSelectionChange,
   workspaceBasePath,
   publicDomain,
   isReadOnly,
@@ -288,7 +306,11 @@ export const SurveysTable = ({
     columns,
     getRowId: (survey) => survey.id,
     getCoreRowModel: getCoreRowModel(),
-    state: { columnOrder, columnVisibility, columnSizing },
+    state: { columnOrder: ["select", ...columnOrder], columnVisibility, columnSizing, rowSelection },
+    onRowSelectionChange,
+    // At the limit only a selected survey can still be changed, so the rest are disabled.
+    enableRowSelection: (row) =>
+      rowSelection[row.id] || Object.keys(rowSelection).length < MAX_BULK_ACTION_SURVEYS,
     ...sizingOptions,
   });
 

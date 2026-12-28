@@ -147,6 +147,20 @@ const translations: Record<TranslationKey, TranslationValue> = {
   "emails.response_finished_email_subject": "A response for {surveyName} was completed ✅",
   "emails.schedule_your_meeting": "Schedule your meeting",
   "emails.select_a_date": "Select a date",
+  "emails.survey_bulk_export_failed_email_heading": "We couldn't export your surveys",
+  "emails.survey_bulk_export_failed_email_open_surveys": "Open surveys",
+  "emails.survey_bulk_export_failed_email_subject": "Your survey export failed",
+  "emails.survey_bulk_export_failed_email_text":
+    "Something went wrong, so there is no file to download. The Survey list shows what happened to each survey. You can start the export again from there.",
+  "emails.survey_bulk_export_ready_email_download": "Go to download",
+  "emails.survey_bulk_export_ready_email_expiry":
+    "You can download the file until {date}. After that it is deleted, and you can export the surveys again.",
+  "emails.survey_bulk_export_ready_email_heading": "Your survey export is ready",
+  "emails.survey_bulk_export_ready_email_included": "Surveys in the file: {exportedCount}",
+  "emails.survey_bulk_export_ready_email_missing":
+    "Surveys that could not be exported: {missingCount}. The Survey list shows which ones and why.",
+  "emails.survey_bulk_export_ready_email_subject": "Your survey export is ready to download",
+  "emails.survey_bulk_export_ready_email_text": "The surveys you selected are ready to download in one file.",
   "emails.survey_response_finished_email_congrats":
     "Congrats, you received a new response to your survey! Someone just completed your survey: {surveyName}",
   "emails.survey_response_finished_email_dont_want_notifications": "Don't want to get these notifications?",

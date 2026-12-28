@@ -43,6 +43,12 @@ export const TAXONOMY_CONTEXT_QUEUE_NAME = "taxonomy-context";
  */
 export const WORKFLOW_RUNS_QUEUE_NAME = "workflow-runs";
 
+/**
+ * Bulk survey actions change up to 100 surveys in one job. On the default queue a large bulk delete would
+ * hold its only slot and stall response pipelines and webhook deliveries.
+ */
+export const SURVEY_BULK_ACTIONS_QUEUE_NAME = "survey-bulk-actions";
+
 /** Queues that each get exactly one worker of their own, outside `workerCount`/`concurrency`. */
 export const DEDICATED_JOBS_QUEUE_NAMES = [
   AUTHZED_PROJECTION_QUEUE_NAME,
@@ -50,6 +56,7 @@ export const DEDICATED_JOBS_QUEUE_NAMES = [
   DATA_RETENTION_QUEUE_NAME,
   ATTACHMENT_EXPORT_QUEUE_NAME,
   TAXONOMY_CONTEXT_QUEUE_NAME,
+  SURVEY_BULK_ACTIONS_QUEUE_NAME,
 ] as const;
 
 export const JOBS_QUEUE_NAMES = [
@@ -82,6 +89,9 @@ export const JOB_NAMES = {
   responsePipeline: "response-pipeline.process",
   surveyScheduling: "survey-scheduling.reconcile",
   surveyArchivePurge: "survey-archive-purge.process",
+  surveyBulkAction: "survey-bulk-action.process",
+  surveyBulkActionNotify: "survey-bulk-action.notify",
+  surveyBulkActionReconcile: "survey-bulk-action.reconcile",
   usageTelemetry: "usage-telemetry.process",
   webhookDelivery: "webhook-delivery.process",
   workflowsUsageSnapshot: "workflows-usage.snapshot",
@@ -134,6 +144,12 @@ export const TWO_FACTOR_SESSION_REVOCATION_JOB_OPTIONS = Object.freeze({
     delay: 10_000,
   } as const),
 }) satisfies JobsOptions;
+
+/**
+ * How long after a bulk export ends its email is decided: a page that is still open shows the result and
+ * reports it as seen well within this, so only a requester who left is emailed.
+ */
+export const SURVEY_BULK_ACTION_NOTIFY_DELAY_MS = 30_000;
 
 const JOBS_DEFAULT_BACKOFF = Object.freeze({
   type: "exponential",

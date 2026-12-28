@@ -43,6 +43,7 @@ export type TEmailType =
   | "two_factor_disabled"
   | "data_retention_notice"
   | "attachment_export"
+  | "survey_bulk_export"
   | "response_notification"
   | "survey_preview"
   | "customization_preview"

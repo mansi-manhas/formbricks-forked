@@ -137,8 +137,9 @@ export const emailRateLimits: Record<TEmailType, TEmailRateLimit> = {
   two_factor_enabled: {},
   two_factor_disabled: {},
   data_retention_notice: {},
-  // One per export the user started, and starting one is already rate-limited per user.
+  // Both: one per export the user started, and starting one is already rate-limited per user.
   attachment_export: {},
+  survey_bulk_export: {},
   // Sent to the organization's own members; bounds one organization's share of the provider quota.
   response_notification: { organization: limit(2000) },
   survey_preview: { actor: limit(10) },

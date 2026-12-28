@@ -229,6 +229,8 @@ const UNIQUE_INDEX_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   // Partial (`WHERE "revokedAt" IS NULL`): the `active` suffix names the predicate, not a column.
   RetentionExemption_surveyId_entity_active_key: ["surveyId", "entity"],
   RetentionSurveyRestore_pkey: ["surveyId"],
+  // Partial (`WHERE "status" IN ('queued', 'running')`): the `active` suffix names the predicate.
+  SurveyBulkAction_workspaceId_requestedById_active_key: ["workspaceId", "requestedById"],
   SurveyLanguage_pkey: ["languageId", "surveyId"],
   SurveyTeamCollaborator_pkey: ["surveyId", "teamId"],
   SurveyUserCollaborator_pkey: ["surveyId", "userId"],

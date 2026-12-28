@@ -117,6 +117,10 @@ export const PRISMA_AUTHORIZATION_RESOURCE_INVENTORY = {
   Session: "authentication_or_application",
   Survey: "direct_authorization_resource",
   SurveyAttributeFilter: "parent_derived_or_data_integrity",
+  // Read only by the user who started it, behind the workspace's read access; each survey is authorized on
+  // its own when the action reaches it.
+  SurveyBulkAction: "parent_derived_or_data_integrity",
+  SurveyBulkActionItem: "parent_derived_or_data_integrity",
   SurveyEmbeddedData: "parent_derived_or_data_integrity",
   SurveyFollowUp: "parent_derived_or_data_integrity",
   // Survey invites have no SpiceDB definition of their own: every read and write is authorized through
